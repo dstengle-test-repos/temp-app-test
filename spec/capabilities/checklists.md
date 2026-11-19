@@ -8,7 +8,7 @@ specifies: service checklists
 language: codified-2
 rests_on: []
 retired: []
-unbuilt: [r6, r7]
+unbuilt: [r7]
 ---
 
 # Checklists

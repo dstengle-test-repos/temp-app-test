@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """checklists: the CLI adapter of the checklists service (spec/adapters/cli.toml). Each command is a request of one
 operation: `checklists make --title T`, `checklists add C --label L`,
-`checklists tick E`. The checklists are kept in checklists.json under --root. Every response is
+`checklists tick E`, `checklists list`. The checklists are kept in checklists.json under --root. Every response is
 an envelope (outcome, content, errors, notices): printed as one JSON object under --json, else as text; a refusal
 exits 1 and names what is missing."""
 import argparse
@@ -23,6 +23,10 @@ def save(root, store):
 
 def done(content):
     return {"outcome": "done", "content": content, "errors": [], "notices": []}
+
+
+def returned(content):
+    return {"outcome": "returned", "content": content, "errors": [], "notices": []}
 
 
 def refused(reason, parameter):
@@ -61,6 +65,10 @@ def tick(store, args):
     return done(None)
 
 
+def listing(store, args):
+    return returned(store["checklists"])
+
+
 def render(response, as_json):
     """Print the response and give its exit code: 0 for an answer, 1 for a refusal."""
     if as_json:
@@ -71,6 +79,10 @@ def render(response, as_json):
             print("checklists: refused (%s): needs %s" % (error["reason"], names), file=sys.stderr)
         if response["outcome"] == "done" and response["content"]:
             print(response["content"]["id"])
+        if response["outcome"] == "returned":
+            for item in response["content"]:
+                print(item["id"], item.get("title") or "[%s] %s" % ("x" if item["status"] == "ticked" else " ",
+                                                                    item["label"]))
     return 1 if response["errors"] else 0
 
 
@@ -84,9 +96,10 @@ def main(argv=None):
     adding.add_argument("checklist", type=int)
     adding.add_argument("--label")
     sub.add_parser("tick").add_argument("entry", type=int)
+    sub.add_parser("list")
     args = parser.parse_args(argv)
     store = load(args.root)
-    response = {"make": make, "add": add, "tick": tick}[args.command](store, args)
+    response = {"make": make, "add": add, "tick": tick, "list": listing}[args.command](store, args)
     if response["outcome"] == "done":
         save(args.root, store)
     return render(response, args.json)

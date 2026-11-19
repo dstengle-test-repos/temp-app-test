@@ -138,3 +138,19 @@ def tick(world, e):
 def sets_status(world, e, value):
     assert outcome(world) == "done"
     assert [k["status"] for k in saved(world)["entries"] if k["label"] == label(e)] == [value]
+
+
+def returned(world, attribute):
+    assert outcome(world) == "returned"
+    return [k[attribute] for k in world["response"]["content"]]
+
+
+@when("the person lists the checklists")
+def list_checklists(world):
+    made(world)
+    checklists(world, "list")
+
+
+@then(parsers.parse("the checklists service returns the checklist {c}"))
+def returns_checklist(world, c):
+    assert title(c) in returned(world, "title")
