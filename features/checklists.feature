@@ -1,0 +1,59 @@
+# generated from spec/capabilities/checklists.md by features generate; do not edit
+Feature: Checklists
+  Narrator: the person
+
+  @g1 @r1
+  Scenario: A checklist made with a title is kept
+    Given a checklist c1
+    When the person makes the checklist c1 with a title
+    Then the checklists service keeps the checklist c1
+
+  @g2 @r2
+  Scenario: A checklist made without a title is refused
+    Given a checklist c1
+    When the person makes the checklist c1 without a title
+    Then the checklists service refuses this request
+    And the checklists service names the title
+
+  @g3 @r3
+  Scenario: An entry added with a label is kept open
+    Given an entry e1
+    And a checklist c1
+    When the person adds the entry e1 to the checklist c1 with a label
+    Then the checklists service keeps the entry e1
+
+  @g4 @r4
+  Scenario: An entry added without a label is refused
+    Given an entry e1
+    And a checklist c1
+    When the person adds the entry e1 to the checklist c1 without a label
+    Then the checklists service refuses this request
+    And the checklists service names the label
+
+  @g5 @r5
+  Scenario: Ticking an entry sets its status to ticked
+    Given an entry e1
+    When the person ticks the entry e1
+    Then the checklists service sets the status of the entry e1 to `ticked`
+
+  @g6 @r6
+  Scenario: Listing the checklists returns every checklist
+    Given a checklist c1
+    And a checklist c2
+    When the person lists the checklists
+    Then the checklists service returns the checklist c1
+    And the checklists service returns the checklist c2
+
+  @g7 @r7
+  Scenario: Showing a checklist returns every entry it holds
+    Given a checklist c1
+    And an entry e1
+    And the checklist c1 holds the entry e1
+    And an entry e2
+    And the checklist c1 holds the entry e2
+    And an entry e3
+    And the checklist c1 does not hold the entry e3
+    When the person shows the checklist c1
+    Then the checklists service returns the entry e1
+    And the checklists service returns the entry e2
+    And the checklists service does not return the entry e3
