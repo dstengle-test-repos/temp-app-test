@@ -9,4 +9,11 @@ imports: [request]
 
 ## Purpose
 
+A simple app to make and store checklists: the person makes a checklist with a title, adds entries to it,
+ticks entries off, and lists and shows the checklists they keep.
+
 ## Composition
+
+| area | kind | capabilities |
+|---|---|---|
+| checklists | core | checklists |
