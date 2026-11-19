@@ -20,7 +20,7 @@ def world(tmp_path):
 def checklists(world, *args):
     """Run one command of the program with --json and keep its response."""
     run = subprocess.run([sys.executable, str(PROGRAM), "--root", str(world["dir"]), "--json", *args],
-                         capture_output=True, text=True)
+                         capture_output=True, text=True, check=False)
     world["run"] = run
     try:
         world["response"] = json.loads(run.stdout)

@@ -1,0 +1,58 @@
+# The CLI adapter's contract of the checklists service: each operation of the domain model with the command that
+# requests it and the option or argument of each parameter, checked both ways against checklists.py's argparse by
+# `spec check`.
+adapter = "cli"
+json = "--json"
+
+[programs]
+checklists = "checklists.py"
+
+[outcomes]
+done = { exit = 0 }
+returned = { exit = 0, content = "stdout" }
+refused = { exit = 1, errors = "stderr" }
+broken = { exit = 1, errors = "stderr" }
+
+[cli-only]
+options = ["--root", "--json"]
+
+[operations."checklists.make"]
+command = "checklists make"
+requirements = [
+  "checklists#r1: When the person makes a checklist with a title, the checklists service shall keep the checklist.",
+  "checklists#r2: If the person makes a checklist without a title, then the checklists service shall refuse the request and name the title.",
+]
+[operations."checklists.make".parameters]
+title = { option = "--title", example = "Groceries" }
+
+[operations."checklists.add"]
+command = "checklists add"
+requirements = [
+  "checklists#r3: When the person adds an entry to a checklist with a label, the checklists service shall keep the entry.",
+  "checklists#r4: If the person adds an entry to a checklist without a label, then the checklists service shall refuse the request and name the label.",
+]
+[operations."checklists.add".parameters]
+checklist = { positional = 1, example = "1" }
+label = { option = "--label", example = "Milk" }
+
+[operations."checklists.tick"]
+command = "checklists tick"
+requirements = [
+  "checklists#r5: When the person ticks an entry, the checklists service shall set the status of the entry to `ticked`.",
+]
+[operations."checklists.tick".parameters]
+entry = { positional = 1, example = "1" }
+
+[operations."checklists.list"]
+command = "checklists list"
+requirements = [
+  "checklists#r6: When the person lists the checklists, the checklists service shall return every checklist.",
+]
+
+[operations."checklists.show"]
+command = "checklists show"
+requirements = [
+  "checklists#r7: When the person shows a checklist, the checklists service shall return every entry that the checklist holds.",
+]
+[operations."checklists.show".parameters]
+checklist = { positional = 1, example = "1" }

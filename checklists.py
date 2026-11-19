@@ -55,7 +55,7 @@ def add(store, args):
     if not args.label:
         return refused("no label", "label")
     if find(store, "checklists", args.checklist) is None:
-        return broken("no such checklist", "checklist:%d" % args.checklist)
+        return broken("no such checklist", f"checklist:{args.checklist}")
     entry = {"id": len(store["entries"]) + 1, "checklist": args.checklist, "label": args.label, "status": "open"}
     store["entries"].append(entry)
     return done(entry)
@@ -64,7 +64,7 @@ def add(store, args):
 def tick(store, args):
     entry = find(store, "entries", args.entry)
     if entry is None:
-        return broken("no such entry", "entry:%d" % args.entry)
+        return broken("no such entry", f"entry:{args.entry}")
     entry["status"] = "ticked"
     return done(None)
 
@@ -75,15 +75,16 @@ def listing(store, args):
 
 def show(store, args):
     if find(store, "checklists", args.checklist) is None:
-        return broken("no such checklist", "checklist:%d" % args.checklist)
+        return broken("no such checklist", f"checklist:{args.checklist}")
     return returned([e for e in store["entries"] if e["checklist"] == args.checklist])
 
 
 def text(item):
     """A checklist as its number and title, an entry as its number, its box and its label."""
     if "title" in item:
-        return "%d %s" % (item["id"], item["title"])
-    return "%d [%s] %s" % (item["id"], "x" if item["status"] == "ticked" else " ", item["label"])
+        return f"{item['id']} {item['title']}"
+    box = "x" if item["status"] == "ticked" else " "
+    return f"{item['id']} [{box}] {item['label']}"
 
 
 def render(response, as_json):
@@ -93,7 +94,7 @@ def render(response, as_json):
     else:
         for error in response["errors"]:
             names = ", ".join(OPTIONS.get(n.split(":", 1)[1], n) for n in error["names"])
-            print("checklists: %s (%s): %s" % (response["outcome"], error["reason"], names), file=sys.stderr)
+            print(f"checklists: {response['outcome']} ({error['reason']}): {names}", file=sys.stderr)
         if response["outcome"] == "done" and response["content"]:
             print(text(response["content"]))
         if response["outcome"] == "returned":
