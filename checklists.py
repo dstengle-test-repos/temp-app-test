@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """checklists: the CLI adapter of the checklists service (spec/adapters/cli.toml). Each command is a request of one
-operation: `checklists make --title T`. The checklists are kept in checklists.json under --root. Every response is
+operation: `checklists make --title T`, `checklists add C --label L`. The checklists are kept in checklists.json under --root. Every response is
 an envelope (outcome, content, errors, notices): printed as one JSON object under --json, else as text; a refusal
 exits 1 and names what is missing."""
 import argparse
@@ -8,7 +8,7 @@ import json
 import sys
 from pathlib import Path
 
-OPTIONS = {"title": "--title"}
+OPTIONS = {"title": "--title", "label": "--label"}
 
 
 def load(root):
@@ -37,6 +37,19 @@ def make(store, args):
     return done(checklist)
 
 
+def broken(reason, name):
+    """A request the store cannot answer, such as one naming a checklist it does not keep."""
+    return {"outcome": "broken", "content": None, "notices": [], "errors": [{"reason": reason, "names": [name]}]}
+
+
+def add(store, args):
+    if not any(k["id"] == args.checklist for k in store["checklists"]):
+        return broken("no such checklist", "checklist:%d" % args.checklist)
+    entry = {"id": len(store["entries"]) + 1, "checklist": args.checklist, "label": args.label, "status": "open"}
+    store["entries"].append(entry)
+    return done(entry)
+
+
 def render(response, as_json):
     """Print the response and give its exit code: 0 for an answer, 1 for a refusal."""
     if as_json:
@@ -56,9 +69,12 @@ def main(argv=None):
     parser.add_argument("--json", action="store_true")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("make").add_argument("--title")
+    adding = sub.add_parser("add")
+    adding.add_argument("checklist", type=int)
+    adding.add_argument("--label")
     args = parser.parse_args(argv)
     store = load(args.root)
-    response = {"make": make}[args.command](store, args)
+    response = {"make": make, "add": add}[args.command](store, args)
     if response["outcome"] == "done":
         save(args.root, store)
     return render(response, args.json)

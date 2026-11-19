@@ -71,3 +71,38 @@ def refuses(world):
 @then(parsers.parse("the checklists service names the {parameter}"))
 def names(world, parameter):
     assert any("parameter:" + parameter in e["names"] for e in world["response"]["errors"])
+
+
+def label(e):
+    return "Entry " + e
+
+
+def made(world):
+    """Make the checklists the Givens name, in their order, before a request that reads them: c's id is its place."""
+    for c in world["checklists"]:
+        checklists(world, "make", "--title", title(c))
+
+
+def ident(world, c):
+    return str(world["checklists"].index(c) + 1)
+
+
+def entries_of(world, c):
+    return [e for e in saved(world)["entries"] if e["checklist"] == int(ident(world, c))]
+
+
+@given(parsers.parse("an entry {e}"))
+def an_entry(world, e):
+    world["entries"].append(e)
+
+
+@when(parsers.parse("the person adds the entry {e} to the checklist {c} with a label"))
+def add_with_label(world, e, c):
+    made(world)
+    checklists(world, "add", ident(world, c), "--label", label(e))
+
+
+@then(parsers.parse("the checklists service keeps the entry {e}"))
+def keeps_entry(world, e):
+    assert outcome(world) == "done"
+    assert [k["label"] for k in saved(world)["entries"]] == [label(e)]
