@@ -56,3 +56,18 @@ def make_with_title(world, c):
 def keeps_checklist(world, c):
     assert outcome(world) == "done"
     assert [k["title"] for k in saved(world)["checklists"]] == [title(c)]
+
+
+@when(parsers.parse("the person makes the checklist {c} without a title"))
+def make_without_title(world, c):
+    checklists(world, "make")
+
+
+@then("the checklists service refuses this request")
+def refuses(world):
+    assert world["run"].returncode == 1 and outcome(world) == "refused"
+
+
+@then(parsers.parse("the checklists service names the {parameter}"))
+def names(world, parameter):
+    assert any("parameter:" + parameter in e["names"] for e in world["response"]["errors"])
