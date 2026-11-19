@@ -154,3 +154,29 @@ def list_checklists(world):
 @then(parsers.parse("the checklists service returns the checklist {c}"))
 def returns_checklist(world, c):
     assert title(c) in returned(world, "title")
+
+
+@given(parsers.parse("the checklist {c} holds the entry {e}"))
+def holds(world, c, e):
+    world["holds"][e] = c
+
+
+@given(parsers.parse("the checklist {c} does not hold the entry {e}"))
+def does_not_hold(world, c, e):
+    assert world["holds"].get(e) != c
+
+
+@when(parsers.parse("the person shows the checklist {c}"))
+def show(world, c):
+    kept(world)
+    checklists(world, "show", ident(world, c))
+
+
+@then(parsers.parse("the checklists service returns the entry {e}"))
+def returns_entry(world, e):
+    assert label(e) in returned(world, "label")
+
+
+@then(parsers.parse("the checklists service does not return the entry {e}"))
+def does_not_return_entry(world, e):
+    assert label(e) not in returned(world, "label")
