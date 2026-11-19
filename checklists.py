@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """checklists: the CLI adapter of the checklists service (spec/adapters/cli.toml). Each command is a request of one
-operation: `checklists make --title T`, `checklists add C --label L`. The checklists are kept in checklists.json under --root. Every response is
+operation: `checklists make --title T`, `checklists add C --label L`,
+`checklists tick E`. The checklists are kept in checklists.json under --root. Every response is
 an envelope (outcome, content, errors, notices): printed as one JSON object under --json, else as text; a refusal
 exits 1 and names what is missing."""
 import argparse
@@ -52,6 +53,14 @@ def add(store, args):
     return done(entry)
 
 
+def tick(store, args):
+    entry = next((e for e in store["entries"] if e["id"] == args.entry), None)
+    if entry is None:
+        return broken("no such entry", "entry:%d" % args.entry)
+    entry["status"] = "ticked"
+    return done(None)
+
+
 def render(response, as_json):
     """Print the response and give its exit code: 0 for an answer, 1 for a refusal."""
     if as_json:
@@ -74,9 +83,10 @@ def main(argv=None):
     adding = sub.add_parser("add")
     adding.add_argument("checklist", type=int)
     adding.add_argument("--label")
+    sub.add_parser("tick").add_argument("entry", type=int)
     args = parser.parse_args(argv)
     store = load(args.root)
-    response = {"make": make, "add": add}[args.command](store, args)
+    response = {"make": make, "add": add, "tick": tick}[args.command](store, args)
     if response["outcome"] == "done":
         save(args.root, store)
     return render(response, args.json)

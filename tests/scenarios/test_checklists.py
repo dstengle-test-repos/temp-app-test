@@ -112,3 +112,29 @@ def keeps_entry(world, e):
 def add_without_label(world, e, c):
     made(world)
     checklists(world, "add", ident(world, c))
+
+
+def kept(world):
+    """Make the checklists and add the entries the Givens name before a request that reads them; an entry no named
+    checklist holds goes on one more checklist. Returns each entry's id, its place in that order."""
+    made(world)
+    spare = None
+    ids = {}
+    for e in world["entries"]:
+        holder = world["holds"].get(e)
+        if holder is None and spare is None:
+            spare = str(checklists(world, "make", "--title", "Other checklist")["content"]["id"])
+        checklists(world, "add", ident(world, holder) if holder else spare, "--label", label(e))
+        ids[e] = str(world["response"]["content"]["id"])
+    return ids
+
+
+@when(parsers.parse("the person ticks the entry {e}"))
+def tick(world, e):
+    checklists(world, "tick", kept(world)[e])
+
+
+@then(parsers.parse("the checklists service sets the status of the entry {e} to `{value}`"))
+def sets_status(world, e, value):
+    assert outcome(world) == "done"
+    assert [k["status"] for k in saved(world)["entries"] if k["label"] == label(e)] == [value]
