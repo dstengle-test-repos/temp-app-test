@@ -106,3 +106,9 @@ def add_with_label(world, e, c):
 def keeps_entry(world, e):
     assert outcome(world) == "done"
     assert [k["label"] for k in saved(world)["entries"]] == [label(e)]
+
+
+@when(parsers.parse("the person adds the entry {e} to the checklist {c} without a label"))
+def add_without_label(world, e, c):
+    made(world)
+    checklists(world, "add", ident(world, c))

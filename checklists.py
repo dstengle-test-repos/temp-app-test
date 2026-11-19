@@ -43,6 +43,8 @@ def broken(reason, name):
 
 
 def add(store, args):
+    if not args.label:
+        return refused("no label", "label")
     if not any(k["id"] == args.checklist for k in store["checklists"]):
         return broken("no such checklist", "checklist:%d" % args.checklist)
     entry = {"id": len(store["entries"]) + 1, "checklist": args.checklist, "label": args.label, "status": "open"}
