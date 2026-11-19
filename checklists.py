@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""checklists: the CLI adapter of the checklists service (spec/adapters/cli.toml). Each command is a request of one
+operation: `checklists make --title T`, `checklists add C --label L`, `checklists tick E`, `checklists list` and
+`checklists show C`, where C is a checklist's number and E an entry's. The checklists and their entries are kept in
+checklists.json under --root. Every response is an envelope (outcome, content, errors, notices): printed as one JSON
+object under --json, else as text; a refusal exits 1 and names what is missing."""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+OPTIONS = {"title": "--title", "label": "--label"}
+
+
+def load(root):
+    path = Path(root) / "checklists.json"
+    return json.loads(path.read_text()) if path.is_file() else {"checklists": [], "entries": []}
+
+
+def save(root, store):
+    (Path(root) / "checklists.json").write_text(json.dumps(store, indent=1) + "\n")
+
+
+def done(content):
+    return {"outcome": "done", "content": content, "errors": [], "notices": []}
+
+
+def returned(content):
+    return {"outcome": "returned", "content": content, "errors": [], "notices": []}
+
+
+def refused(reason, parameter):
+    return {"outcome": "refused", "content": None, "notices": [],
+            "errors": [{"reason": reason, "names": ["parameter:" + parameter]}]}
+
+
+def make(store, args):
+    if not args.title:
+        return refused("no title", "title")
+    checklist = {"id": len(store["checklists"]) + 1, "title": args.title}
+    store["checklists"].append(checklist)
+    return done(checklist)
+
+
+def find(store, kind, number):
+    return next((k for k in store[kind] if k["id"] == number), None)
+
+
+def broken(reason, name):
+    """A request the store cannot answer, such as one naming a checklist it does not keep."""
+    return {"outcome": "broken", "content": None, "notices": [], "errors": [{"reason": reason, "names": [name]}]}
+
+
+def add(store, args):
+    if not args.label:
+        return refused("no label", "label")
+    if find(store, "checklists", args.checklist) is None:
+        return broken("no such checklist", f"checklist:{args.checklist}")
+    entry = {"id": len(store["entries"]) + 1, "checklist": args.checklist, "label": args.label, "status": "open"}
+    store["entries"].append(entry)
+    return done(entry)
+
+
+def tick(store, args):
+    entry = find(store, "entries", args.entry)
+    if entry is None:
+        return broken("no such entry", f"entry:{args.entry}")
+    entry["status"] = "ticked"
+    return done(None)
+
+
+def listing(store, args):
+    return returned(store["checklists"])
+
+
+def show(store, args):
+    if find(store, "checklists", args.checklist) is None:
+        return broken("no such checklist", f"checklist:{args.checklist}")
+    return returned([e for e in store["entries"] if e["checklist"] == args.checklist])
+
+
+def text(item):
+    """A checklist as its number and title, an entry as its number, its box and its label."""
+    if "title" in item:
+        return f"{item['id']} {item['title']}"
+    box = "x" if item["status"] == "ticked" else " "
+    return f"{item['id']} [{box}] {item['label']}"
+
+
+def render(response, as_json):
+    """Print the response and give its exit code: 0 for an answer, 1 for a refusal or a broken request."""
+    if as_json:
+        print(json.dumps(response, indent=1))
+    else:
+        for error in response["errors"]:
+            names = ", ".join(OPTIONS.get(n.split(":", 1)[1], n) for n in error["names"])
+            print(f"checklists: {response['outcome']} ({error['reason']}): {names}", file=sys.stderr)
+        if response["outcome"] == "done" and response["content"]:
+            print(text(response["content"]))
+        if response["outcome"] == "returned":
+            for item in response["content"]:
+                print(text(item))
+    return 1 if response["errors"] else 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="checklists")
+    parser.add_argument("--root", default=".")
+    parser.add_argument("--json", action="store_true")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("make").add_argument("--title")
+    adding = sub.add_parser("add")
+    adding.add_argument("checklist", type=int)
+    adding.add_argument("--label")
+    sub.add_parser("tick").add_argument("entry", type=int)
+    sub.add_parser("list")
+    sub.add_parser("show").add_argument("checklist", type=int)
+    args = parser.parse_args(argv)
+    store = load(args.root)
+    response = {"make": make, "add": add, "tick": tick, "list": listing, "show": show}[args.command](store, args)
+    if response["outcome"] == "done":
+        save(args.root, store)
+    return render(response, args.json)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
