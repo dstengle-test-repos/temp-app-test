@@ -2,3 +2,8 @@
 id = "dstengle-test-repos.github.io/temp-app-test"
 purpose = "Make and store checklists."
 actors = ["the person"]
+
+[jobs."keep-checklists"]
+actors = ["the person"]
+statement = "When something takes several steps, the person wants to write the steps down as a checklist, so they can come back to it."
+needs = []
