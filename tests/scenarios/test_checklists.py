@@ -180,3 +180,18 @@ def returns_entry(world, e):
 @then(parsers.parse("the checklists service does not return the entry {e}"))
 def does_not_return_entry(world, e):
     assert label(e) not in returned(world, "label")
+
+
+BLANK = "   "
+
+
+@given(parsers.parse("the checklist {c} does not conform to the checklist form"))
+def checklist_of_blank_title(world, c):
+    world["checklists"].remove(c)      # the request under test makes it, with a title of only spaces
+    world["blank"] = c
+
+
+@when(parsers.parse("the person makes the checklist {c} with a title"))
+def make_that_checklist(world, c):
+    made(world)
+    checklists(world, "make", "--title", BLANK if world.get("blank") == c else title(c))

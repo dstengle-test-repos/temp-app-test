@@ -34,8 +34,13 @@ def refused(reason, parameter):
             "errors": [{"reason": reason, "names": ["parameter:" + parameter]}]}
 
 
+def blank(value):
+    """Whether a title or a label is missing or has no character that is not a space (the checklist and entry forms)."""
+    return not (value or "").strip(" ")
+
+
 def make(store, args):
-    if not args.title:
+    if blank(args.title):
         return refused("no title", "title")
     checklist = {"id": len(store["checklists"]) + 1, "title": args.title}
     store["checklists"].append(checklist)
