@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """checklists: the CLI adapter of the checklists service (spec/adapters/cli.toml). Each command is a request of one
-operation: `checklists make --title T`, `checklists add C --label L`, `checklists tick E`, `checklists list` and
-`checklists show C`, where C is a checklist's number and E an entry's. The checklists and their entries are kept in
-checklists.json under --root. Every response is an envelope (outcome, content, errors, notices): printed as one JSON
-object under --json, else as text; a refusal exits 1 and names what is missing."""
+operation: `checklists make --title T`, `checklists add C --label L`, `checklists tick C E`, `checklists list`
+and `checklists show C`, where C is a checklist's number and E an entry's number on its checklist, counted from 1 on
+each. The checklists and their entries are kept in checklists.json under --root. Every response is an envelope
+(outcome, content, errors, notices): printed as one JSON object under --json, else as text; a refusal exits 1 and names
+what is missing."""
 import argparse
 import json
 import os
@@ -39,6 +40,15 @@ def load(root):
         raise DamagedStore from error
     if not is_store(store):
         raise DamagedStore
+    return numbered(store)
+
+
+def numbered(store):
+    """The store with each entry's id its place on its checklist, from 1: a file of v0.1.0 numbers the entries of all
+    its checklists together."""
+    count = {}
+    for entry in store["entries"]:
+        entry["id"] = count[entry["checklist"]] = count.get(entry["checklist"], 0) + 1
     return store
 
 
@@ -95,6 +105,11 @@ def find(store, kind, number):
     return next((k for k in store[kind] if k["id"] == number), None)
 
 
+def held(store, checklist):
+    """The entries the checklist of this id holds, in their order."""
+    return [e for e in store["entries"] if e["checklist"] == checklist]
+
+
 def broken(reason, name):
     """A request the store cannot answer."""
     return {"outcome": "broken", "content": None, "notices": [], "errors": [{"reason": reason, "names": [name]}]}
@@ -110,17 +125,20 @@ def add(store, args):
         return response
     if not known:
         return absent
-    entry = {"id": len(store["entries"]) + 1, "checklist": args.checklist, "label": args.label, "status": "open"}
+    entry = {"id": len(held(store, args.checklist)) + 1, "checklist": args.checklist, "label": args.label,
+             "status": "open"}
     store["entries"].append(entry)
     return done(entry)
 
 
 def tick(store, args):
-    entry = find(store, "entries", args.entry)
+    if find(store, "checklists", args.checklist) is None:
+        return unknown("checklist that does not exist", f"checklist:{args.checklist}")
+    entry = next((e for e in held(store, args.checklist) if e["id"] == args.entry), None)
     if entry is None:
-        return unknown("entry that no checklist holds", f"entry:{args.entry}")
+        return unknown("entry that the checklist does not hold", f"entry:{args.entry}")
     entry["status"] = "ticked"
-    return done(None)
+    return done(entry)
 
 
 def listing(store, args):
@@ -130,11 +148,11 @@ def listing(store, args):
 def show(store, args):
     if find(store, "checklists", args.checklist) is None:
         return unknown("checklist that does not exist", f"checklist:{args.checklist}")
-    return returned([e for e in store["entries"] if e["checklist"] == args.checklist])
+    return returned(held(store, args.checklist))
 
 
 def text(item):
-    """A checklist as its number and title, an entry as its number, its box and its label."""
+    """A checklist as its number and title, an entry as its number on its checklist, its box and its label."""
     if "title" in item:
         return f"{item['id']} {item['title']}"
     box = "x" if item["status"] == "ticked" else " "
@@ -149,8 +167,10 @@ def render(response, as_json):
         for error in response["errors"]:
             names = ", ".join(OPTIONS.get(n.split(":", 1)[1], n) for n in error["names"])
             print(f"checklists: {response['outcome']} ({error['reason']}): {names}", file=sys.stderr)
-        if response["outcome"] == "done" and response["content"]:
-            print(text(response["content"]))
+        if response["outcome"] == "done":
+            content = response["content"]
+            on = f" (checklist {content['checklist']})" if "checklist" in content else ""
+            print(text(content) + on)
         if response["outcome"] == "returned":
             for item in response["content"]:
                 print(text(item))
@@ -166,7 +186,9 @@ def main(argv=None):
     adding = sub.add_parser("add")
     adding.add_argument("checklist", type=int)
     adding.add_argument("--label")
-    sub.add_parser("tick").add_argument("entry", type=int)
+    ticking = sub.add_parser("tick")
+    ticking.add_argument("checklist", type=int)
+    ticking.add_argument("entry", type=int)
     sub.add_parser("list")
     sub.add_parser("show").add_argument("checklist", type=int)
     args = parser.parse_args(argv)
