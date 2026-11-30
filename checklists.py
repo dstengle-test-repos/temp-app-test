@@ -6,19 +6,58 @@ checklists.json under --root. Every response is an envelope (outcome, content, e
 object under --json, else as text; a refusal exits 1 and names what is missing."""
 import argparse
 import json
+import os
+import shutil
 import sys
 from pathlib import Path
 
 OPTIONS = {"title": "--title", "label": "--label"}
 
 
+class DamagedStore(Exception):
+    """checklists.json does not read as a store."""
+
+
+def kept_whole(record, **kinds):
+    """Whether the record is an object with a value of its kind for each name."""
+    return isinstance(record, dict) and all(type(record.get(name)) is kind for name, kind in kinds.items())
+
+
+def is_store(store):
+    return (kept_whole(store, checklists=list, entries=list)
+            and all(kept_whole(c, id=int, title=str) for c in store["checklists"])
+            and all(kept_whole(e, id=int, checklist=int, label=str, status=str) and e["status"] in ("open", "ticked")
+                    for e in store["entries"]))
+
+
 def load(root):
-    path = Path(root) / "checklists.json"
-    return json.loads(path.read_text()) if path.is_file() else {"checklists": [], "entries": []}
+    try:
+        store = json.loads((Path(root) / "checklists.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {"checklists": [], "entries": []}
+    except (OSError, ValueError, RecursionError) as error:
+        raise DamagedStore from error
+    if not is_store(store):
+        raise DamagedStore
+    return store
 
 
 def save(root, store):
-    (Path(root) / "checklists.json").write_text(json.dumps(store, indent=1) + "\n")
+    """Write the store to a temporary file in the folder of checklists.json and rename it over the old one, so that a
+    write cut short leaves the old one whole."""
+    path = (Path(root) / "checklists.json").resolve()
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        with temporary.open("w", encoding="utf-8") as file:
+            file.write(json.dumps(store, indent=1) + "\n")
+            file.flush()
+            os.fsync(file.fileno())
+        if path.exists():
+            shutil.copymode(path, temporary)
+        os.replace(temporary, path)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
 
 
 def done(content):
@@ -116,7 +155,10 @@ def main(argv=None):
     sub.add_parser("list")
     sub.add_parser("show").add_argument("checklist", type=int)
     args = parser.parse_args(argv)
-    store = load(args.root)
+    try:
+        store = load(args.root)
+    except DamagedStore:
+        return render(broken("damaged store", "file:checklists.json"), args.json)
     response = {"make": make, "add": add, "tick": tick, "list": listing, "show": show}[args.command](store, args)
     if response["outcome"] == "done":
         save(args.root, store)
