@@ -46,7 +46,8 @@ requirements = [
   "checklists#r15: If the person ticks an entry on a checklist that does not exist, then the checklists service shall refuse the request and name the checklist.",
 ]
 [operations."checklists.tick".parameters]
-entry = { positional = 1, example = "1" }
+checklist = { positional = 1, example = "1" }
+entry = { positional = 2, example = "1" }
 
 [operations."checklists.list"]
 command = "checklists list"

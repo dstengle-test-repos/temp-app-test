@@ -14,7 +14,7 @@ scenarios("../../features/checklists.feature")
 
 @pytest.fixture
 def world(tmp_path):
-    return {"dir": tmp_path, "checklists": [], "entries": [], "holds": {}}
+    return {"dir": tmp_path, "checklists": [], "entries": [], "holds": {}, "apart": set()}
 
 
 def checklists(world, *args):
@@ -114,7 +114,7 @@ def add_without_label(world, e, c):
     checklists(world, "add", ident(world, c))
 
 
-UNKNOWN = "99"  # the number of a checklist or an entry that is not kept
+UNKNOWN = "99"  # the number of a checklist that is not kept
 
 
 def kept(world):
@@ -132,9 +132,12 @@ def kept(world):
     return ids
 
 
-@when(parsers.parse("the person ticks the entry {e}"))
-def tick(world, e):
-    checklists(world, "tick", kept(world).get(e, UNKNOWN))
+@when(parsers.parse("the person ticks the entry {e} on the checklist {c}"))
+def tick(world, e, c):
+    if c in world["checklists"] and (c, e) not in world["apart"]:
+        world["holds"].setdefault(e, c)
+    world["ticked"] = {"entry": kept(world)[e], "checklist": ident(world, c)}
+    checklists(world, "tick", world["ticked"]["checklist"], world["ticked"]["entry"])
 
 
 @then(parsers.parse("the checklists service sets the status of the entry {e} to `{value}`"))
@@ -167,6 +170,7 @@ def holds(world, c, e):
 @given(parsers.parse("the checklist {c} does not hold the entry {e}"))
 def does_not_hold(world, c, e):
     assert world["holds"].get(e) != c
+    world["apart"].add((c, e))
 
 
 @when(parsers.parse("the person shows the checklist {c}"))
@@ -177,6 +181,12 @@ def show(world, c):
 
 @then(parsers.parse("the checklists service returns the entry {e}"))
 def returns_entry(world, e):
+    if "ticked" in world:
+        assert outcome(world) == "done"
+        content = world["response"]["content"]
+        assert (content["label"], content["status"]) == (label(e), "ticked")
+        assert {"entry": str(content["id"]), "checklist": str(content["checklist"])} == world["ticked"]
+        return
     assert label(e) in returned(world, "label")
 
 
@@ -185,15 +195,9 @@ def does_not_return_entry(world, e):
     assert label(e) not in returned(world, "label")
 
 
-@given(parsers.parse("no checklist holds the entry {e}"))
-def no_checklist_holds(world, e):
-    world["entries"].remove(e)
-
-
 @then(parsers.parse("the checklists service names the entry {e}"))
 def names_entry(world, e):
-    assert e not in world["entries"]
-    assert any("entry:" + UNKNOWN in r["names"] for r in world["response"]["errors"])
+    assert any("entry:" + world["ticked"]["entry"] in r["names"] for r in world["response"]["errors"])
 
 
 @given(parsers.parse("the checklist {c} does not exist"))
