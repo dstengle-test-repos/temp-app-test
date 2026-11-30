@@ -18,6 +18,7 @@ actor the person kind of agent
 object checklist
   attributes: title (text)
   relations: holds → entry (many)
+  relations: duplicates → checklist (many)
 
 object entry
   attributes: label (text); status: open | ticked
@@ -29,6 +30,7 @@ service checklists
   operation tick(entry)  outcomes: done | refused: entry that no checklist holds
   operation list()  outcomes: returned → every checklist
   operation show(checklist)  outcomes: returned → every entry | refused: checklist that does not exist
+  operation find(title)  outcomes: returned → the checklist | refused: checklist that does not exist, title of several checklists
 
 object checklist form kind of artifact
 

@@ -1,6 +1,6 @@
 # The CLI adapter's contract of the checklists service: each operation of the domain model with the command that
 # requests it and the option or argument of each parameter, checked both ways against checklists.py's argparse by
-# `spec check`. A checklist argument is the checklist's id or its title; one of digits only is an id.
+# `spec check`.
 adapter = "cli"
 json = "--json"
 
@@ -62,3 +62,6 @@ requirements = [
 ]
 [operations."checklists.show".parameters]
 checklist = { positional = 1, example = "1" }
+
+[unexposed]
+operations = ["checklists.find"]

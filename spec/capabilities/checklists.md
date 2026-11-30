@@ -8,7 +8,7 @@ specifies: service checklists
 language: codified-2
 rests_on: []
 retired: [g3, r3, g7, r7]
-unbuilt: []
+unbuilt: [r19, r20, r21]
 ---
 
 # Checklists
@@ -70,5 +70,17 @@ serves: keep-checklists
 ### [g16] Showing a checklist names it and returns every entry it holds
 serves: track-progress
 - [r16] When the person shows a checklist, the checklists service shall return the title of the checklist and return every entry that the checklist holds.
+
+### [g19] A checklist is found by its title
+serves: find-checklists
+- [r19] When the person finds a checklist with a title, the checklists service shall return the checklist.
+
+### [g20] A title that no checklist has finds nothing
+serves: find-checklists
+- [r20] If the person finds a checklist that does not exist with a title, then the checklists service shall refuse the request and name the checklist.
+
+### [g21] A title of several checklists is refused
+serves: find-checklists
+- [r21] If the person finds a checklist that duplicates a checklist with a title, then the checklists service shall refuse the request and name the title.
 
 ## Dropped

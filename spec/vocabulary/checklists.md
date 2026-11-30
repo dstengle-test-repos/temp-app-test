@@ -22,3 +22,5 @@ area: checklists
 - **show** (verb, action) → operation checklists.show. Forms: shows, shown. Frame: <actor> shows <checklist>.
 - **the checklist form** (proper noun) → object checklist form. What a checklist is written to follow: a title of at least one character that is not a space.
 - **the entry form** (proper noun) → object entry form. What an entry is written to follow: a label of at least one character that is not a space.
+- **find** (verb, action) → operation checklists.find. Forms: finds, found. Frame: <actor> finds <checklist>.
+- **duplicate** (verb, state) → relation checklist.duplicates. Forms: duplicates, duplicated. Frame: <checklist> duplicates <checklist>.

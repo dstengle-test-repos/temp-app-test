@@ -104,3 +104,26 @@ Feature: Checklists
     When the person adds an entry e1 to the checklist c1 with a label
     Then the checklists service keeps the entry e1
     And the checklists service returns the title of the checklist c1
+
+  @g19 @r19
+  Scenario: A checklist is found by its title
+    Given a checklist c1
+    When the person finds the checklist c1 with a title
+    Then the checklists service returns the checklist c1
+
+  @g20 @r20
+  Scenario: A title that no checklist has finds nothing
+    Given a checklist c1
+    And the checklist c1 does not exist
+    When the person finds the checklist c1 with a title
+    Then the checklists service refuses this request
+    And the checklists service names the checklist c1
+
+  @g21 @r21
+  Scenario: A title of several checklists is refused
+    Given a checklist c1
+    And a checklist c2
+    And the checklist c1 duplicates the checklist c2
+    When the person finds the checklist c1 with a title
+    Then the checklists service refuses this request
+    And the checklists service names the title
