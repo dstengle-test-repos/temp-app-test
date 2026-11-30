@@ -141,9 +141,9 @@ class Digits(NamesTest):
 
 class OldDuplicates(NamesTest):
     titles = ("Groceries", "Packing", "Groceries")
-    kept = ["checklist:1 Groceries", "checklist:3 Groceries"]
+    kept = ("checklist:1 Groceries", "checklist:3 Groceries")
     both = ("title of several checklists", ["parameter:title", *kept])
-    asks = ["give the checklist's id"]
+    asks = ("give the checklist's id",)
 
     def test_the_store_loads(self):
         self.assertEqual([c["id"] for c in self.request("list")["content"]], [1, 2, 3])
@@ -181,7 +181,7 @@ class OldDuplicates(NamesTest):
         self.assertEqual(self.request("show", "Packing")["content"]["id"], 2)
 
     def test_a_third_is_refused(self):
-        self.check_refused(["make", "--title", "Groceries"], ("checklist that exists", self.kept))
+        self.check_refused(["make", "--title", "Groceries"], ("checklist that exists", list(self.kept)))
 
 
 if __name__ == "__main__":
