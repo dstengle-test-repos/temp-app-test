@@ -1,7 +1,7 @@
 ---
 id: batch/dstengle-test-repos.github.io/temp-app-test/temp-app-test/batch-3
 kind: batch
-status: awaiting-merge
+status: merged
 base: main
 forked_from: fefaf5dccb7b9afacbe13340b086fae33bceb061
 branch: batch-3
