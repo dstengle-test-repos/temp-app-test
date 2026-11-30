@@ -73,13 +73,18 @@ def refused(reason, parameter):
             "errors": [{"reason": reason, "names": ["parameter:" + parameter]}]}
 
 
+def blank(value):
+    """Whether a title or a label is missing or has no character that is not a space (the checklist and entry forms)."""
+    return not (value or "").strip(" ")
+
+
 def unknown(reason, name):
     """A refusal of a request that names a checklist or an entry the store does not keep, as `checklist:1`."""
     return {"outcome": "refused", "content": None, "notices": [], "errors": [{"reason": reason, "names": [name]}]}
 
 
 def make(store, args):
-    if not args.title:
+    if blank(args.title):
         return refused("no title", "title")
     checklist = {"id": len(store["checklists"]) + 1, "title": args.title}
     store["checklists"].append(checklist)
@@ -96,7 +101,7 @@ def broken(reason, name):
 
 
 def add(store, args):
-    if not args.label:
+    if blank(args.label):
         return refused("no label", "label")
     if find(store, "checklists", args.checklist) is None:
         return unknown("checklist that does not exist", f"checklist:{args.checklist}")
