@@ -13,12 +13,6 @@ Feature: Checklists
     Then the checklists service refuses this request
     And the checklists service names the title
 
-  @g3 @r3
-  Scenario: An entry added with a label is kept open
-    Given a checklist c1
-    When the person adds an entry e1 to the checklist c1 with a label
-    Then the checklists service keeps the entry e1
-
   @g4 @r4
   Scenario: An entry added without a label is refused
     Given a checklist c1
@@ -39,20 +33,6 @@ Feature: Checklists
     When the person lists the checklists
     Then the checklists service returns the checklist c1
     And the checklists service returns the checklist c2
-
-  @g7 @r7
-  Scenario: Showing a checklist returns every entry it holds
-    Given a checklist c1
-    And an entry e1
-    And the checklist c1 holds the entry e1
-    And an entry e2
-    And the checklist c1 holds the entry e2
-    And an entry e3
-    And the checklist c1 does not hold the entry e3
-    When the person shows the checklist c1
-    Then the checklists service returns the entry e1
-    And the checklists service returns the entry e2
-    And the checklists service does not return the entry e3
 
   @g8 @r8
   Scenario: An entry that no checklist holds is not ticked
@@ -94,3 +74,33 @@ Feature: Checklists
     When the person adds the entry e1 to the checklist c1 with a label
     Then the checklists service refuses this request
     And the checklists service names the label
+
+  @g16 @r16
+  Scenario: Showing a checklist names it and returns every entry it holds
+    Given a checklist c1
+    And an entry e1
+    And the checklist c1 holds the entry e1
+    And an entry e2
+    And the checklist c1 holds the entry e2
+    And an entry e3
+    And the checklist c1 does not hold the entry e3
+    When the person shows the checklist c1
+    Then the checklists service returns the title of the checklist c1
+    And the checklists service returns the entry e1
+    And the checklists service returns the entry e2
+    And the checklists service does not return the entry e3
+
+  @g17 @r17
+  Scenario: A checklist made with a title in use is refused
+    Given a checklist c1
+    And the checklist c1 exists
+    When the person makes the checklist c1 with a title
+    Then the checklists service refuses this request
+    And the checklists service names the checklist c1
+
+  @g18 @r18
+  Scenario: An entry added with a label is kept, and its checklist named
+    Given a checklist c1
+    When the person adds an entry e1 to the checklist c1 with a label
+    Then the checklists service keeps the entry e1
+    And the checklists service returns the title of the checklist c1

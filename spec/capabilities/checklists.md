@@ -7,8 +7,8 @@ area: checklists
 specifies: service checklists
 language: codified-2
 rests_on: []
-retired: []
-unbuilt: []
+retired: [g3, r3, g7, r7]
+unbuilt: [r17, r18, r16]
 ---
 
 # Checklists
@@ -27,10 +27,6 @@ serves: keep-checklists
 serves: keep-checklists
 - [r2] If the person makes a checklist without a title, then the checklists service shall refuse the request and name the title.
 
-### [g3] An entry added with a label is kept open
-serves: keep-checklists
-- [r3] When the person adds an entry to a checklist with a label, the checklists service shall keep the entry.
-
 ### [g4] An entry added without a label is refused
 serves: keep-checklists
 - [r4] If the person adds an entry to a checklist without a label, then the checklists service shall refuse the request and name the label.
@@ -42,10 +38,6 @@ serves: track-progress
 ### [g6] Listing the checklists returns every checklist
 serves: find-checklists
 - [r6] When the person lists the checklists, the checklists service shall return every checklist.
-
-### [g7] Showing a checklist returns every entry it holds
-serves: track-progress
-- [r7] When the person shows a checklist, the checklists service shall return every entry that the checklist holds.
 
 ### [g8] An entry that no checklist holds is not ticked
 serves: track-progress
@@ -66,5 +58,17 @@ serves: keep-checklists
 ### [g12] An entry added with a blank label is refused
 serves: keep-checklists
 - [r12] If the person adds an entry that does not conform to the entry form to a checklist with a label, then the checklists service shall refuse the request and name the label.
+
+### [g17] A checklist made with a title in use is refused
+serves: keep-checklists
+- [r17] If the person makes a checklist that exists with a title, then the checklists service shall refuse the request and name the checklist.
+
+### [g18] An entry added with a label is kept, and its checklist named
+serves: keep-checklists
+- [r18] When the person adds an entry to a checklist with a label, the checklists service shall keep the entry and return the title of the checklist.
+
+### [g16] Showing a checklist names it and returns every entry it holds
+serves: track-progress
+- [r16] When the person shows a checklist, the checklists service shall return the title of the checklist and return every entry that the checklist holds.
 
 ## Dropped

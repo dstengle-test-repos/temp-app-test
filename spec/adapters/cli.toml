@@ -22,6 +22,7 @@ requirements = [
   "checklists#r1: When the person makes a checklist with a title, the checklists service shall keep the checklist.",
   "checklists#r2: If the person makes a checklist without a title, then the checklists service shall refuse the request and name the title.",
   "checklists#r11: If the person makes a checklist that does not conform to the checklist form with a title, then the checklists service shall refuse the request and name the title.",
+  "checklists#r17: If the person makes a checklist that exists with a title, then the checklists service shall refuse the request and name the checklist.",
 ]
 [operations."checklists.make".parameters]
 title = { option = "--title", example = "Groceries" }
@@ -29,10 +30,10 @@ title = { option = "--title", example = "Groceries" }
 [operations."checklists.add"]
 command = "checklists add"
 requirements = [
-  "checklists#r3: When the person adds an entry to a checklist with a label, the checklists service shall keep the entry.",
   "checklists#r4: If the person adds an entry to a checklist without a label, then the checklists service shall refuse the request and name the label.",
   "checklists#r10: If the person adds an entry to a checklist that does not exist with a label, then the checklists service shall refuse the request and name the checklist.",
   "checklists#r12: If the person adds an entry that does not conform to the entry form to a checklist with a label, then the checklists service shall refuse the request and name the label.",
+  "checklists#r18: When the person adds an entry to a checklist with a label, the checklists service shall keep the entry and return the title of the checklist.",
 ]
 [operations."checklists.add".parameters]
 checklist = { positional = 1, example = "1" }
@@ -56,8 +57,8 @@ requirements = [
 [operations."checklists.show"]
 command = "checklists show"
 requirements = [
-  "checklists#r7: When the person shows a checklist, the checklists service shall return every entry that the checklist holds.",
   "checklists#r9: If the person shows a checklist that does not exist, then the checklists service shall refuse the request and name the checklist.",
+  "checklists#r16: When the person shows a checklist, the checklists service shall return the title of the checklist and return every entry that the checklist holds.",
 ]
 [operations."checklists.show".parameters]
 checklist = { positional = 1, example = "1" }

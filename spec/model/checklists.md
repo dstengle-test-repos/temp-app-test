@@ -24,7 +24,7 @@ object entry
   lifecycle status: open → ticked
 
 service checklists
-  operation make(title)  outcomes: done → the checklist | refused: no title
+  operation make(title)  outcomes: done → the checklist | refused: no title, checklist that exists
   operation add(checklist, label)  outcomes: done → the entry | refused: no label, checklist that does not exist
   operation tick(entry)  outcomes: done | refused: entry that no checklist holds
   operation list()  outcomes: returned → every checklist
