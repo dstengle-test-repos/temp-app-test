@@ -100,10 +100,13 @@ def titled(store, title):
 
 
 def find(store, title):
-    """The checklist of a title."""
+    """The operation that looks a checklist up by its title. No command requests it: a command's checklist argument
+    does. A title that an old store gives to several checklists is refused, asking for the id."""
     matches = titled(store, title)
     if not matches:
         return unknown("checklist that does not exist", f"checklist:{title}")
+    if len(matches) > 1:
+        return unfit("title of several checklists", matches, ["parameter:title"], ["give the checklist's id"])
     return returned(matches[0])
 
 
@@ -122,10 +125,11 @@ def resolve(store, argument):
     return matches[0], None
 
 
-def unfit(reason, checklists):
-    """A refusal of a request for the checklists the store keeps, each named as `checklist:1 Groceries`."""
-    return {"outcome": "refused", "content": None, "notices": [],
-            "errors": [{"reason": reason, "names": ["checklist:" + named(c) for c in checklists]}]}
+def unfit(reason, checklists, names=(), notices=()):
+    """A refusal of a request for the checklists the store keeps, each named as `checklist:1 Groceries`, after any
+    other names."""
+    return {"outcome": "refused", "content": None, "notices": list(notices),
+            "errors": [{"reason": reason, "names": [*names, *("checklist:" + named(c) for c in checklists)]}]}
 
 
 def make(store, args):

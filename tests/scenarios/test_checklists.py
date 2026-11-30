@@ -257,6 +257,17 @@ def returns_title(world, c):
 @when(parsers.parse("the person finds the checklist {c} with a title"))
 def find(world, c):
     made(world)
+    if "duplicates" in world:          # as an earlier release kept them: make refuses a title in use
+        store = saved(world)
+        for checklist in store["checklists"]:
+            checklist["title"] = title(c)
+        (world["dir"] / "checklists.json").write_text(json.dumps(store))
     world["sought"] = title(c)
     world["run"] = None                # no command: the operation's own response
     world["response"] = service.find(service.load(world["dir"]), title(c))
+
+
+@given(parsers.parse("the checklist {c} duplicates the checklist {d}"))
+def duplicates(world, c, d):
+    assert {c, d} <= set(world["checklists"])
+    world["duplicates"] = (c, d)
