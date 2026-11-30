@@ -1,5 +1,6 @@
 """The checklists feature's steps. A When is a request made through the CLI adapter (spec/adapters/cli.toml), running
-checklists.py with --json; a Then reads its response envelope or what the program kept in checklists.json."""
+checklists.py with --json, save one of `find`, which no command requests: it calls the operation itself. A Then reads its response envelope or what the program kept in checklists.json."""
+import importlib.util
 import json
 import pathlib
 import subprocess
@@ -9,6 +10,9 @@ import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
 PROGRAM = pathlib.Path(__file__).parents[2] / "checklists.py"
+_spec = importlib.util.spec_from_file_location("checklists", PROGRAM)
+service = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(service)
 scenarios("../../features/checklists.feature")
 
 
@@ -146,7 +150,9 @@ def sets_status(world, e, value):
 def returned(world, attribute):
     assert outcome(world) == "returned"
     content = world["response"]["content"]
-    return [k[attribute] for k in (content["entries"] if attribute == "label" else content)]
+    if isinstance(content, dict):
+        content = content["entries"] if attribute == "label" else [content]
+    return [k[attribute] for k in content]
 
 
 @when("the person lists the checklists")
@@ -245,3 +251,10 @@ def returns_title(world, c):
     content = world["response"]["content"]
     shown = content["title"] if outcome(world) == "returned" else content["checklist_title"]
     assert shown == title(c)
+
+
+@when(parsers.parse("the person finds the checklist {c} with a title"))
+def find(world, c):
+    made(world)
+    world["run"] = None                # no command: the operation's own response
+    world["response"] = service.find(service.load(world["dir"]), title(c))

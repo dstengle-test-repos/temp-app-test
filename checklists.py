@@ -99,6 +99,11 @@ def titled(store, title):
     return [c for c in store["checklists"] if c["title"] == title]
 
 
+def find(store, title):
+    """The checklist of a title."""
+    return returned(next(iter(titled(store, title)), None))
+
+
 def resolve(store, argument):
     """The checklist a command's checklist argument names, and the refusal of it when it names none: an argument of
     digits only is an id, any other a title."""
@@ -131,7 +136,7 @@ def make(store, args):
     return done(checklist)
 
 
-def find(store, number):
+def numbered(store, number):
     return next((e for e in store["entries"] if e["id"] == number), None)
 
 
@@ -155,7 +160,7 @@ def add(store, args):
 
 
 def tick(store, args):
-    entry = find(store, args.entry)
+    entry = numbered(store, args.entry)
     if entry is None:
         return unknown("entry that no checklist holds", f"entry:{args.entry}")
     entry["status"] = "ticked"
