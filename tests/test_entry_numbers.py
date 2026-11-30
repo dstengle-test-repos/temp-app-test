@@ -46,13 +46,13 @@ class EachChecklist(EntryNumbersTest):
     def test_tick_2_1_ticks_the_first_entry_of_checklist_2(self):
         for c, label in (("1", "Milk"), ("2", "Passport")):
             self.run_program("add", c, "--label", label)
-        self.assertEqual(self.content("tick", "2", "1"), entry(1, 2, "Passport", "ticked"))
+        self.assertEqual(self.content("tick", "2", "1"), {**entry(1, 2, "Passport", "ticked"), "checklist_title": "Trip"})
         self.assertEqual(self.statuses(), {"Milk": "open", "Passport": "ticked"})
 
     def test_tick_prints_the_entry_with_its_checklist(self):
         self.run_program("add", "2", "--label", "Passport")
         run = self.run_program("tick", "2", "1")
-        self.assertEqual((run.returncode, run.stdout), (0, "1 [x] Passport (checklist 2)\n"))
+        self.assertEqual((run.returncode, run.stdout), (0, "1 [x] Passport (2 Trip)\n"))
 
 
 class StoreOfV010(EntryNumbersTest):
@@ -65,11 +65,12 @@ class StoreOfV010(EntryNumbersTest):
         self.path.write_text(json.dumps(self.OLD, indent=1) + "\n")
 
     def test_show_gives_the_new_numbers(self):
-        self.assertEqual(self.run_program("show", "1").stdout, "1 [ ] Milk\n2 [x] Bread\n")
-        self.assertEqual(self.run_program("show", "2").stdout, "1 [x] Passport\n2 [ ] Map\n")
+        self.assertEqual(self.run_program("show", "1").stdout, "1 Groceries\n1 [ ] Milk\n2 [x] Bread\n")
+        self.assertEqual(self.run_program("show", "2").stdout, "2 Trip\n1 [x] Passport\n2 [ ] Map\n")
 
     def test_tick_takes_the_new_number_and_keeps_the_rest(self):
-        self.assertEqual(self.content("tick", "2", "2"), entry(2, 2, "Map", "ticked"))
+        self.assertEqual(self.content("tick", "2", "2"),
+                         {**entry(2, 2, "Map", "ticked"), "checklist_title": "Trip"})
         self.assertEqual(self.statuses(), {"Milk": "open", "Passport": "ticked", "Bread": "ticked", "Map": "ticked"})
 
     def test_add_follows_on_from_the_new_numbers(self):
