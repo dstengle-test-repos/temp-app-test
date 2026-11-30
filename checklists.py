@@ -131,7 +131,9 @@ def add(store, args):
 
 
 def tick(store, args):
-    entry = next(e for e in held(store, args.checklist) if e["id"] == args.entry)
+    entry = next((e for e in held(store, args.checklist) if e["id"] == args.entry), None)
+    if entry is None:
+        return unknown("entry that the checklist does not hold", f"entry:{args.entry}")
     entry["status"] = "ticked"
     return done(entry)
 
