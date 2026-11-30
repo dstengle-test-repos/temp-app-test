@@ -101,7 +101,10 @@ def titled(store, title):
 
 def find(store, title):
     """The checklist of a title."""
-    return returned(next(iter(titled(store, title)), None))
+    matches = titled(store, title)
+    if not matches:
+        return unknown("checklist that does not exist", f"checklist:{title}")
+    return returned(matches[0])
 
 
 def resolve(store, argument):

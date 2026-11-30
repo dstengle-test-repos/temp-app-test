@@ -69,7 +69,8 @@ def make_without_title(world, c):
 
 @then("the checklists service refuses this request")
 def refuses(world):
-    assert world["run"].returncode == 1 and outcome(world) == "refused"
+    assert outcome(world) == "refused"
+    assert world["run"] is None or world["run"].returncode == 1
 
 
 @then(parsers.parse("the checklists service names the {parameter:w}"))
@@ -215,7 +216,7 @@ def checklist_exists(world, c):
 
 @then(parsers.parse("the checklists service names the checklist {c}"))
 def names_checklist(world, c):
-    name = f"{ident(world, c)} {title(c)}" if c in world["checklists"] else UNKNOWN
+    name = f"{ident(world, c)} {title(c)}" if c in world["checklists"] else world.get("sought", UNKNOWN)
     assert any("checklist:" + name in r["names"] for r in world["response"]["errors"])
 
 
@@ -256,5 +257,6 @@ def returns_title(world, c):
 @when(parsers.parse("the person finds the checklist {c} with a title"))
 def find(world, c):
     made(world)
+    world["sought"] = title(c)
     world["run"] = None                # no command: the operation's own response
     world["response"] = service.find(service.load(world["dir"]), title(c))
