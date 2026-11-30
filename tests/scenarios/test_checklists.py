@@ -47,7 +47,7 @@ def a_checklist(world, c):
     world["checklists"].append(c)
 
 
-@when(parsers.parse("the person makes the checklist {c} with a title"))
+@when(parsers.parse("the person makes a checklist {c} with a title"))
 def make_with_title(world, c):
     checklists(world, "make", "--title", title(c))
 
@@ -58,7 +58,7 @@ def keeps_checklist(world, c):
     assert [k["title"] for k in saved(world)["checklists"]] == [title(c)]
 
 
-@when(parsers.parse("the person makes the checklist {c} without a title"))
+@when(parsers.parse("the person makes a checklist {c} without a title"))
 def make_without_title(world, c):
     checklists(world, "make")
 
@@ -96,7 +96,7 @@ def an_entry(world, e):
     world["entries"].append(e)
 
 
-@when(parsers.parse("the person adds the entry {e} to the checklist {c} with a label"))
+@when(parsers.parse("the person adds an entry {e} to the checklist {c} with a label"))
 def add_with_label(world, e, c):
     made(world)
     checklists(world, "add", ident(world, c), "--label", label(e))
@@ -108,7 +108,7 @@ def keeps_entry(world, e):
     assert [k["label"] for k in saved(world)["entries"]] == [label(e)]
 
 
-@when(parsers.parse("the person adds the entry {e} to the checklist {c} without a label"))
+@when(parsers.parse("the person adds an entry {e} to the checklist {c} without a label"))
 def add_without_label(world, e, c):
     made(world)
     checklists(world, "add", ident(world, c))

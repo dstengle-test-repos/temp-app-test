@@ -4,29 +4,25 @@ Feature: Checklists
 
   @g1 @r1
   Scenario: A checklist made with a title is kept
-    Given a checklist c1
-    When the person makes the checklist c1 with a title
+    When the person makes a checklist c1 with a title
     Then the checklists service keeps the checklist c1
 
   @g2 @r2
   Scenario: A checklist made without a title is refused
-    Given a checklist c1
-    When the person makes the checklist c1 without a title
+    When the person makes a checklist c1 without a title
     Then the checklists service refuses this request
     And the checklists service names the title
 
   @g3 @r3
   Scenario: An entry added with a label is kept open
-    Given an entry e1
-    And a checklist c1
-    When the person adds the entry e1 to the checklist c1 with a label
+    Given a checklist c1
+    When the person adds an entry e1 to the checklist c1 with a label
     Then the checklists service keeps the entry e1
 
   @g4 @r4
   Scenario: An entry added without a label is refused
-    Given an entry e1
-    And a checklist c1
-    When the person adds the entry e1 to the checklist c1 without a label
+    Given a checklist c1
+    When the person adds an entry e1 to the checklist c1 without a label
     Then the checklists service refuses this request
     And the checklists service names the label
 
