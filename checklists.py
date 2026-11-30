@@ -131,6 +131,8 @@ def add(store, args):
 
 
 def tick(store, args):
+    if find(store, "checklists", args.checklist) is None:
+        return unknown("checklist that does not exist", f"checklist:{args.checklist}")
     entry = next((e for e in held(store, args.checklist) if e["id"] == args.entry), None)
     if entry is None:
         return unknown("entry that the checklist does not hold", f"entry:{args.entry}")
