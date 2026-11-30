@@ -29,4 +29,8 @@ service checklists
   operation tick(entry)  outcomes: done
   operation list()  outcomes: returned → every checklist
   operation show(checklist)  outcomes: returned → every entry
+
+object checklist form kind of artifact
+
+object entry form kind of artifact
 ```
