@@ -1,5 +1,6 @@
 """A checklist's title is its name (b12): a command takes it wherever it takes a checklist's id, an argument of digits
 only is an id, the title is shown wherever the id is, and two checklists of one title an old store holds still load."""
+import importlib.util
 import json
 import pathlib
 import subprocess
@@ -8,6 +9,9 @@ import tempfile
 import unittest
 
 PROGRAM = pathlib.Path(__file__).resolve().parents[1] / "checklists.py"
+_spec = importlib.util.spec_from_file_location("checklists", PROGRAM)
+checklists = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(checklists)
 
 
 class NamesTest(unittest.TestCase):
@@ -39,12 +43,35 @@ class NamesTest(unittest.TestCase):
     def entries(self):
         return json.loads(self.path.read_text())["entries"]
 
-    def check_refused(self, args, *errors):
+    def check_refused(self, args, *errors, notices=()):
         before = self.path.read_text()
         response = self.request(*args)
         self.assertEqual((response["outcome"], response["content"]), ("refused", None))
+        self.assertEqual(response["notices"], list(notices))
         self.assertEqual([(e["reason"], e["names"]) for e in response["errors"]], list(errors))
         self.assertEqual(self.path.read_text(), before)
+
+
+class Find(NamesTest):
+    """The service's own answers, which a command's checklist argument passes on as they are."""
+    titles = ("Groceries", "Packing", "Groceries", "7")
+
+    def test_a_title_finds_its_checklist_among_others(self):
+        store = checklists.load(self.path.parent)
+        self.assertEqual(checklists.find(store, "Packing")["content"], {"id": 2, "title": "Packing"})
+
+    def test_digits_are_a_title_to_the_service(self):
+        store = checklists.load(self.path.parent)
+        self.assertEqual(checklists.find(store, "7")["content"], {"id": 4, "title": "7"})
+
+    def test_a_command_answers_with_its_refusals(self):
+        store = checklists.load(self.path.parent)
+        for title in ("Groceries", "Books"):
+            refusal = checklists.find(store, title)
+            self.assertEqual(refusal["outcome"], "refused")
+            for command in (["show", title], ["add", title, "--label", "Milk"]):
+                with self.subTest(command):
+                    self.assertEqual(self.request(*command), refusal)
 
 
 class ByTitle(NamesTest):
@@ -104,7 +131,9 @@ class Digits(NamesTest):
 
 class OldDuplicates(NamesTest):
     titles = ("Groceries", "Packing", "Groceries")
-    both = ("title of more than one checklist, give the id", ["checklist:1 Groceries", "checklist:3 Groceries"])
+    kept = ["checklist:1 Groceries", "checklist:3 Groceries"]
+    both = ("title of several checklists", ["parameter:title", *kept])
+    asks = ["give the checklist's id"]
 
     def test_the_store_loads(self):
         self.assertEqual([c["id"] for c in self.request("list")["content"]], [1, 2, 3])
@@ -115,21 +144,23 @@ class OldDuplicates(NamesTest):
         self.assertEqual(len(self.request("show", "3")["content"]["entries"]), 1)
 
     def test_their_title_is_refused_asking_for_the_id(self):
-        self.check_refused(["show", "Groceries"], self.both)
-        self.check_refused(["add", "Groceries", "--label", "Milk"], self.both)
-        self.check_refused(["add", "Groceries", "--label", " "], ("no label", ["parameter:label"]), self.both)
+        self.check_refused(["show", "Groceries"], self.both, notices=self.asks)
+        self.check_refused(["add", "Groceries", "--label", "Milk"], self.both, notices=self.asks)
+        self.check_refused(["add", "Groceries", "--label", " "], ("no label", ["parameter:label"]), self.both,
+                           notices=self.asks)
 
     def test_text_asks_for_the_id(self):
         run = self.run_program("show", "Groceries")
         self.assertEqual((run.returncode, run.stdout), (1, ""))
-        self.assertEqual(run.stderr, "checklists: refused (title of more than one checklist, give the id): "
-                                     "checklist:1 Groceries, checklist:3 Groceries\n")
+        self.assertEqual(run.stderr, "checklists: refused (title of several checklists): title, "
+                                     "checklist:1 Groceries, checklist:3 Groceries\n"
+                                     "checklists: give the checklist's id\n")
 
     def test_another_title_still_names_its_checklist(self):
         self.assertEqual(self.request("show", "Packing")["content"]["id"], 2)
 
     def test_a_third_is_refused(self):
-        self.check_refused(["make", "--title", "Groceries"], ("checklist that exists", self.both[1]))
+        self.check_refused(["make", "--title", "Groceries"], ("checklist that exists", self.kept))
 
 
 if __name__ == "__main__":

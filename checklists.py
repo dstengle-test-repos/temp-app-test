@@ -111,18 +111,16 @@ def find(store, title):
 
 
 def resolve(store, argument):
-    """The checklist a command's checklist argument names, and the refusal of it when it names none: an argument of
-    digits only is an id, any other a title."""
-    if argument.isascii() and argument.isdigit():
-        number = argument.lstrip("0") or "0"
-        matches = [c for c in store["checklists"] if str(c["id"]) == number]
-    else:
-        matches = titled(store, argument)
-    if not matches:
+    """The checklist a command's checklist argument names, and the refusal when it names none. An argument of digits
+    only is an id, the one rule of the command line's own; any other is a title, and is answered by `find`."""
+    if not (argument.isascii() and argument.isdigit()):
+        response = find(store, argument)
+        return (response["content"], None) if response["outcome"] == "returned" else (None, response)
+    number = argument.lstrip("0") or "0"
+    checklist = next((c for c in store["checklists"] if str(c["id"]) == number), None)
+    if checklist is None:
         return None, unknown("checklist that does not exist", f"checklist:{argument}")
-    if len(matches) > 1:
-        return None, unfit("title of more than one checklist, give the id", matches)
-    return matches[0], None
+    return checklist, None
 
 
 def unfit(reason, checklists, names=(), notices=()):
@@ -158,6 +156,7 @@ def add(store, args):
         response = refused("no label", "label")
         if args.label is not None and refusal:
             response["errors"] += refusal["errors"]
+            response["notices"] += refusal["notices"]
         return response
     if refusal:
         return refusal
@@ -205,16 +204,26 @@ def lines(content):
     return [named(content), *(line(e) for e in content.get("entries", []))]
 
 
-def render(response, as_json):
+def parameter(name, args):
+    """A name in a response as text: one of a parameter as the command's option for it, where it has one."""
+    kind, _, value = name.partition(":")
+    if kind != "parameter":
+        return name
+    return OPTIONS[value] if value in OPTIONS and hasattr(args, value) else value
+
+
+def render(response, args):
     """Print the response and give its exit code: 0 for an answer, 1 for a refusal or a broken request."""
-    if as_json:
+    if args.json:
         print(json.dumps(response, indent=1))
     else:
         for error in response["errors"]:
-            names = ", ".join(OPTIONS.get(n.split(":", 1)[1], n) for n in error["names"])
+            names = ", ".join(parameter(n, args) for n in error["names"])
             print(f"checklists: {response['outcome']} ({error['reason']}): {names}", file=sys.stderr)
-        for line in lines(response["content"]):
-            print(line)
+        for notice in response["notices"]:
+            print(f"checklists: {notice}", file=sys.stderr)
+        for row in lines(response["content"]):
+            print(row)
     return 1 if response["errors"] else 0
 
 
@@ -234,11 +243,11 @@ def main(argv=None):
     try:
         store = load(args.root)
     except DamagedStore:
-        return render(broken("damaged store", "file:checklists.json"), args.json)
+        return render(broken("damaged store", "file:checklists.json"), args)
     response = {"make": make, "add": add, "tick": tick, "list": listing, "show": show}[args.command](store, args)
     if response["outcome"] == "done":
         save(args.root, store)
-    return render(response, args.json)
+    return render(response, args)
 
 
 if __name__ == "__main__":

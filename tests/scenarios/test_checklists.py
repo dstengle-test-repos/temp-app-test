@@ -1,5 +1,6 @@
 """The checklists feature's steps. A When is a request made through the CLI adapter (spec/adapters/cli.toml), running
-checklists.py with --json, save one of `find`, which no command requests: it calls the operation itself. A Then reads its response envelope or what the program kept in checklists.json."""
+checklists.py with --json, save one of `find`, which no command requests by itself: it calls the operation. A Then
+reads its response envelope or what the program kept in checklists.json."""
 import importlib.util
 import json
 import pathlib
