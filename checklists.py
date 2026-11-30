@@ -152,17 +152,30 @@ def listing(store, args):
 
 
 def show(store, args):
-    if find(store, "checklists", args.checklist) is None:
+    checklist = find(store, "checklists", args.checklist)
+    if checklist is None:
         return unknown("checklist that does not exist", f"checklist:{args.checklist}")
-    return returned([e for e in store["entries"] if e["checklist"] == args.checklist])
+    held = [shown(checklist, e) for e in store["entries"] if e["checklist"] == checklist["id"]]
+    return returned({**checklist, "entries": held})
 
 
-def text(item):
-    """A checklist as its number and title, an entry as its number, its box and its label."""
-    if "title" in item:
-        return named(item)
-    box = "x" if item["status"] == "ticked" else " "
-    return f"{item['id']} [{box}] {item['label']}"
+def line(entry):
+    """An entry as its number, its box and its label."""
+    box = "x" if entry["status"] == "ticked" else " "
+    return f"{entry['id']} [{box}] {entry['label']}"
+
+
+def lines(content):
+    """A response's content as text: a checklist as its id and title, with the entries it is shown with below it, and
+    an entry returned by itself with the checklist that holds it."""
+    if content is None:
+        return []
+    if isinstance(content, list):
+        return [named(c) for c in content]
+    if "label" in content:
+        holder = {"id": content["checklist"], "title": content["checklist_title"]}
+        return [f"{line(content)} ({named(holder)})"]
+    return [named(content), *(line(e) for e in content.get("entries", []))]
 
 
 def render(response, as_json):
@@ -173,11 +186,8 @@ def render(response, as_json):
         for error in response["errors"]:
             names = ", ".join(OPTIONS.get(n.split(":", 1)[1], n) for n in error["names"])
             print(f"checklists: {response['outcome']} ({error['reason']}): {names}", file=sys.stderr)
-        if response["outcome"] == "done" and response["content"]:
-            print(text(response["content"]))
-        if response["outcome"] == "returned":
-            for item in response["content"]:
-                print(text(item))
+        for line in lines(response["content"]):
+            print(line)
     return 1 if response["errors"] else 0
 
 

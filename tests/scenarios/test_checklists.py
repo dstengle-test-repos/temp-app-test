@@ -145,7 +145,8 @@ def sets_status(world, e, value):
 
 def returned(world, attribute):
     assert outcome(world) == "returned"
-    return [k[attribute] for k in world["response"]["content"]]
+    content = world["response"]["content"]
+    return [k[attribute] for k in (content["entries"] if attribute == "label" else content)]
 
 
 @when("the person lists the checklists")
@@ -242,4 +243,5 @@ def add_that_entry(world, e, c):
 @then(parsers.parse("the checklists service returns the title of the checklist {c}"))
 def returns_title(world, c):
     content = world["response"]["content"]
-    assert content.get("checklist_title") == title(c)
+    shown = content["title"] if outcome(world) == "returned" else content["checklist_title"]
+    assert shown == title(c)
