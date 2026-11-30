@@ -39,6 +39,11 @@ def blank(value):
     return not (value or "").strip(" ")
 
 
+def unknown(reason, name):
+    """A refusal of a request that names a checklist or an entry the store does not keep, as `checklist:1`."""
+    return {"outcome": "refused", "content": None, "notices": [], "errors": [{"reason": reason, "names": [name]}]}
+
+
 def make(store, args):
     if blank(args.title):
         return refused("no title", "title")
@@ -52,7 +57,7 @@ def find(store, kind, number):
 
 
 def broken(reason, name):
-    """A request the store cannot answer, such as one naming a checklist it does not keep."""
+    """A request the store cannot answer."""
     return {"outcome": "broken", "content": None, "notices": [], "errors": [{"reason": reason, "names": [name]}]}
 
 
@@ -60,7 +65,7 @@ def add(store, args):
     if blank(args.label):
         return refused("no label", "label")
     if find(store, "checklists", args.checklist) is None:
-        return broken("no such checklist", f"checklist:{args.checklist}")
+        return unknown("checklist that does not exist", f"checklist:{args.checklist}")
     entry = {"id": len(store["entries"]) + 1, "checklist": args.checklist, "label": args.label, "status": "open"}
     store["entries"].append(entry)
     return done(entry)
@@ -69,7 +74,7 @@ def add(store, args):
 def tick(store, args):
     entry = find(store, "entries", args.entry)
     if entry is None:
-        return broken("no such entry", f"entry:{args.entry}")
+        return unknown("entry that no checklist holds", f"entry:{args.entry}")
     entry["status"] = "ticked"
     return done(None)
 
@@ -80,7 +85,7 @@ def listing(store, args):
 
 def show(store, args):
     if find(store, "checklists", args.checklist) is None:
-        return broken("no such checklist", f"checklist:{args.checklist}")
+        return unknown("checklist that does not exist", f"checklist:{args.checklist}")
     return returned([e for e in store["entries"] if e["checklist"] == args.checklist])
 
 
