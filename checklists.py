@@ -83,9 +83,28 @@ def unknown(reason, name):
     return {"outcome": "refused", "content": None, "notices": [], "errors": [{"reason": reason, "names": [name]}]}
 
 
+def named(checklist):
+    """A checklist as its id and title: the one way the program shows which checklist it is."""
+    return f"{checklist['id']} {checklist['title']}"
+
+
+def titled(store, title):
+    """The checklists of a title: one at most, save in a store an earlier release of the program kept."""
+    return [c for c in store["checklists"] if c["title"] == title]
+
+
+def unfit(reason, checklists):
+    """A refusal of a request for the checklists the store keeps, each named as `checklist:1 Groceries`."""
+    return {"outcome": "refused", "content": None, "notices": [],
+            "errors": [{"reason": reason, "names": ["checklist:" + named(c) for c in checklists]}]}
+
+
 def make(store, args):
     if blank(args.title):
         return refused("no title", "title")
+    kept = titled(store, args.title)
+    if kept:
+        return unfit("checklist that exists", kept)
     checklist = {"id": len(store["checklists"]) + 1, "title": args.title}
     store["checklists"].append(checklist)
     return done(checklist)
@@ -136,7 +155,7 @@ def show(store, args):
 def text(item):
     """A checklist as its number and title, an entry as its number, its box and its label."""
     if "title" in item:
-        return f"{item['id']} {item['title']}"
+        return named(item)
     box = "x" if item["status"] == "ticked" else " "
     return f"{item['id']} [{box}] {item['label']}"
 

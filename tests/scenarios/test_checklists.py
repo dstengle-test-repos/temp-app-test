@@ -201,10 +201,15 @@ def does_not_exist(world, c):
     world["checklists"].remove(c)
 
 
+@given(parsers.parse("the checklist {c} exists"))
+def checklist_exists(world, c):
+    assert c in world["checklists"]    # the request under test makes it again, with the same title
+
+
 @then(parsers.parse("the checklists service names the checklist {c}"))
 def names_checklist(world, c):
-    assert c not in world["checklists"]
-    assert any("checklist:" + UNKNOWN in r["names"] for r in world["response"]["errors"])
+    name = f"{ident(world, c)} {title(c)}" if c in world["checklists"] else UNKNOWN
+    assert any("checklist:" + name in r["names"] for r in world["response"]["errors"])
 
 
 BLANK = "   "
