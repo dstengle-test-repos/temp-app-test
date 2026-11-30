@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """checklists: the CLI adapter of the checklists service (spec/adapters/cli.toml). Each command is a request of one
 operation: `checklists make --title T`, `checklists add C --label L`, `checklists tick E`, `checklists list` and
-`checklists show C`, where C is a checklist's number and E an entry's. The checklists and their entries are kept in
+`checklists show C`, where C is a checklist's id or title (digits only are an id) and E an entry's number. A
+response shows a checklist's title wherever it shows its id. The checklists and their entries are kept in
 checklists.json under --root. Every response is an envelope (outcome, content, errors, notices): printed as one JSON
 object under --json, else as text; a refusal exits 1 and names what is missing."""
 import argparse
@@ -98,6 +99,21 @@ def titled(store, title):
     return [c for c in store["checklists"] if c["title"] == title]
 
 
+def resolve(store, argument):
+    """The checklist a command's checklist argument names, and the refusal of it when it names none: an argument of
+    digits only is an id, any other a title."""
+    if argument.isascii() and argument.isdigit():
+        number = argument.lstrip("0") or "0"
+        matches = [c for c in store["checklists"] if str(c["id"]) == number]
+    else:
+        matches = titled(store, argument)
+    if not matches:
+        return None, unknown("checklist that does not exist", f"checklist:{argument}")
+    if len(matches) > 1:
+        return None, unfit("title of more than one checklist, give the id", matches)
+    return matches[0], None
+
+
 def unfit(reason, checklists):
     """A refusal of a request for the checklists the store keeps, each named as `checklist:1 Groceries`."""
     return {"outcome": "refused", "content": None, "notices": [],
@@ -115,8 +131,8 @@ def make(store, args):
     return done(checklist)
 
 
-def find(store, kind, number):
-    return next((k for k in store[kind] if k["id"] == number), None)
+def find(store, number):
+    return next((e for e in store["entries"] if e["id"] == number), None)
 
 
 def broken(reason, name):
@@ -125,22 +141,21 @@ def broken(reason, name):
 
 
 def add(store, args):
-    absent = unknown("checklist that does not exist", f"checklist:{args.checklist}")
-    known = find(store, "checklists", args.checklist) is not None
+    checklist, refusal = resolve(store, args.checklist)
     if blank(args.label):
         response = refused("no label", "label")
-        if args.label is not None and not known:
-            response["errors"] += absent["errors"]
+        if args.label is not None and refusal:
+            response["errors"] += refusal["errors"]
         return response
-    if not known:
-        return absent
-    entry = {"id": len(store["entries"]) + 1, "checklist": args.checklist, "label": args.label, "status": "open"}
+    if refusal:
+        return refusal
+    entry = {"id": len(store["entries"]) + 1, "checklist": checklist["id"], "label": args.label, "status": "open"}
     store["entries"].append(entry)
-    return done(shown(find(store, "checklists", args.checklist), entry))
+    return done(shown(checklist, entry))
 
 
 def tick(store, args):
-    entry = find(store, "entries", args.entry)
+    entry = find(store, args.entry)
     if entry is None:
         return unknown("entry that no checklist holds", f"entry:{args.entry}")
     entry["status"] = "ticked"
@@ -152,9 +167,9 @@ def listing(store, args):
 
 
 def show(store, args):
-    checklist = find(store, "checklists", args.checklist)
-    if checklist is None:
-        return unknown("checklist that does not exist", f"checklist:{args.checklist}")
+    checklist, refusal = resolve(store, args.checklist)
+    if refusal:
+        return refusal
     held = [shown(checklist, e) for e in store["entries"] if e["checklist"] == checklist["id"]]
     return returned({**checklist, "entries": held})
 
@@ -198,11 +213,11 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("make").add_argument("--title")
     adding = sub.add_parser("add")
-    adding.add_argument("checklist", type=int)
+    adding.add_argument("checklist")
     adding.add_argument("--label")
     sub.add_parser("tick").add_argument("entry", type=int)
     sub.add_parser("list")
-    sub.add_parser("show").add_argument("checklist", type=int)
+    sub.add_parser("show").add_argument("checklist")
     args = parser.parse_args(argv)
     try:
         store = load(args.root)
