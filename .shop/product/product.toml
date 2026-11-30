@@ -12,3 +12,8 @@ needs = []
 actors = ["the person"]
 statement = "When a step is done, the person wants to tick it off, so they can see what is left."
 needs = ["keep-checklists"]
+
+[jobs."find-checklists"]
+actors = ["the person"]
+statement = "When the person comes back to their work, the person wants to see every checklist they keep, so they can pick one up."
+needs = ["keep-checklists"]
