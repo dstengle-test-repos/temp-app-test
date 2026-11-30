@@ -69,7 +69,7 @@ class Find(NamesTest):
         for title in ("Groceries", "Books"):
             refusal = checklists.find(store, title)
             self.assertEqual(refusal["outcome"], "refused")
-            for command in (["show", title], ["add", title, "--label", "Milk"]):
+            for command in (["show", title], ["add", title, "--label", "Milk"], ["tick", title, "1"]):
                 with self.subTest(command):
                     self.assertEqual(self.request(*command), refusal)
 
@@ -87,12 +87,22 @@ class ByTitle(NamesTest):
         self.request("add", "2", "--label", "Passport")
         shown = self.request("show", "Packing list")
         self.assertEqual(shown["content"], {"id": 2, "title": "Packing list", "entries": [
-            {"id": 2, "checklist": 2, "checklist_title": "Packing list", "label": "Passport", "status": "open"}]})
+            {"id": 1, "checklist": 2, "checklist_title": "Packing list", "label": "Passport", "status": "open"}]})
         self.assertEqual(self.request("show", "2"), shown)
 
+    def test_an_entry_is_ticked_by_title(self):
+        self.request("add", "1", "--label", "Milk")
+        self.request("add", "2", "--label", "Passport")
+        self.assertEqual(self.request("tick", "Packing list", "1")["content"], {
+            "id": 1, "checklist": 2, "checklist_title": "Packing list", "label": "Passport", "status": "ticked"})
+        self.assertEqual([e["status"] for e in self.entries()], ["open", "ticked"])
+        self.assertEqual(self.text("tick", "Groceries", "1"), "1 [x] Milk (1 Groceries)\n")
+
     def test_a_title_no_checklist_has_is_refused_by_that_title(self):
+        self.request("add", "Groceries", "--label", "Milk")
         absent = ("checklist that does not exist", ["checklist:groceries"])
         self.check_refused(["show", "groceries"], absent)
+        self.check_refused(["tick", "groceries", "1"], absent)
         self.check_refused(["add", "groceries", "--label", "Milk"], absent)
         self.check_refused(["add", "groceries", "--label", " "], ("no label", ["parameter:label"]), absent)
 
@@ -144,7 +154,9 @@ class OldDuplicates(NamesTest):
         self.assertEqual(len(self.request("show", "3")["content"]["entries"]), 1)
 
     def test_their_title_is_refused_asking_for_the_id(self):
+        self.request("add", "1", "--label", "Bread")
         self.check_refused(["show", "Groceries"], self.both, notices=self.asks)
+        self.check_refused(["tick", "Groceries", "1"], self.both, notices=self.asks)
         self.check_refused(["add", "Groceries", "--label", "Milk"], self.both, notices=self.asks)
         self.check_refused(["add", "Groceries", "--label", " "], ("no label", ["parameter:label"]), self.both,
                            notices=self.asks)
@@ -155,6 +167,15 @@ class OldDuplicates(NamesTest):
         self.assertEqual(run.stderr, "checklists: refused (title of several checklists): title, "
                                      "checklist:1 Groceries, checklist:3 Groceries\n"
                                      "checklists: give the checklist's id\n")
+
+    def test_entries_of_one_numbering_are_numbered_on_each(self):
+        store = json.loads(self.path.read_text())
+        store["entries"] = [{"id": n, "checklist": c, "label": f"L{n}", "status": "open"}
+                            for n, c in enumerate((1, 3, 1, 3), 1)]
+        self.path.write_text(json.dumps(store))
+        self.assertEqual(self.text("show", "1"), "1 Groceries\n1 [ ] L1\n2 [ ] L3\n")
+        self.assertEqual(self.text("tick", "3", "2"), "2 [x] L4 (3 Groceries)\n")
+        self.assertEqual([e["status"] for e in self.entries()], ["open", "open", "open", "ticked"])
 
     def test_another_title_still_names_its_checklist(self):
         self.assertEqual(self.request("show", "Packing")["content"]["id"], 2)

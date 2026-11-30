@@ -17,10 +17,10 @@ area: checklists
 - **ticked** (adjective) → value entry.status ticked.
 - **make** (verb, action) → operation checklists.make. Forms: makes, made. Frame: <actor> makes <checklist>.
 - **add** (verb, action) → operation checklists.add. Forms: adds, added. Frame: <actor> adds <entry> to <checklist>.
-- **tick** (verb, action) → operation checklists.tick. Forms: ticks, ticked. Frame: <actor> ticks <entry>.
 - **list** (verb, action) → operation checklists.list. Forms: lists, listed. Frame: <actor> lists the checklists.
 - **show** (verb, action) → operation checklists.show. Forms: shows, shown. Frame: <actor> shows <checklist>.
 - **the checklist form** (proper noun) → object checklist form. What a checklist is written to follow: a title of at least one character that is not a space.
 - **the entry form** (proper noun) → object entry form. What an entry is written to follow: a label of at least one character that is not a space.
+- **tick** (verb, action) → operation checklists.tick. Forms: ticks, ticked. Frame: <actor> ticks <entry> on <checklist>.
 - **find** (verb, action) → operation checklists.find. Forms: finds, found. Frame: <actor> finds <checklist>.
 - **duplicate** (verb, state) → relation checklist.duplicates. Forms: duplicates, duplicated. Frame: <checklist> duplicates <checklist>.

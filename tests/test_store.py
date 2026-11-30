@@ -17,7 +17,7 @@ _spec.loader.exec_module(checklists)
 
 ENTRY = {"id": 1, "checklist": 1, "label": "Milk", "status": "open"}
 STORE = {"checklists": [{"id": 1, "title": "Groceries"}], "entries": [ENTRY]}
-COMMANDS = [["make", "--title", "T"], ["add", "1", "--label", "L"], ["tick", "1"], ["list"], ["show", "1"]]
+COMMANDS = [["make", "--title", "T"], ["add", "1", "--label", "L"], ["tick", "1", "1"], ["list"], ["show", "1"]]
 
 
 def store(**changed):
