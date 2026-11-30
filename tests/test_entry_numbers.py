@@ -55,14 +55,15 @@ class EachChecklist(EntryNumbersTest):
         self.assertEqual((run.returncode, run.stdout), (0, "1 [x] Passport (checklist 2)\n"))
 
 
-class StoreOfV010(EntryNumbersTest):
-    OLD = {"checklists": [{"id": 1, "title": "Groceries"}, {"id": 2, "title": "Trip"}],
-           "entries": [entry(1, 1, "Milk"), entry(2, 2, "Passport", "ticked"), entry(3, 1, "Bread", "ticked"),
-                       entry(4, 2, "Map")]}
+OLD = {"checklists": [{"id": 1, "title": "Groceries"}, {"id": 2, "title": "Trip"}],
+       "entries": [entry(1, 1, "Milk"), entry(2, 2, "Passport", "ticked"), entry(3, 1, "Bread", "ticked"),
+                   entry(4, 2, "Map")]}
 
+
+class StoreOfV010(EntryNumbersTest):
     def setUp(self):
         super().setUp()
-        self.path.write_text(json.dumps(self.OLD, indent=1) + "\n")
+        self.path.write_text(json.dumps(OLD, indent=1) + "\n")
 
     def test_show_gives_the_new_numbers(self):
         self.assertEqual(self.run_program("show", "1").stdout, "1 [ ] Milk\n2 [x] Bread\n")
