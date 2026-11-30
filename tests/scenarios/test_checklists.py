@@ -1,5 +1,7 @@
 """The checklists feature's steps. A When is a request made through the CLI adapter (spec/adapters/cli.toml), running
-checklists.py with --json; a Then reads its response envelope or what the program kept in checklists.json."""
+checklists.py with --json, save one of `find`, which no command requests by itself: it calls the operation. A Then
+reads its response envelope or what the program kept in checklists.json."""
+import importlib.util
 import json
 import pathlib
 import subprocess
@@ -9,12 +11,15 @@ import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
 
 PROGRAM = pathlib.Path(__file__).parents[2] / "checklists.py"
+_spec = importlib.util.spec_from_file_location("checklists", PROGRAM)
+service = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(service)
 scenarios("../../features/checklists.feature")
 
 
 @pytest.fixture
 def world(tmp_path):
-    return {"dir": tmp_path, "checklists": [], "entries": [], "holds": {}}
+    return {"dir": tmp_path, "checklists": [], "entries": [], "holds": {}, "apart": set()}
 
 
 def checklists(world, *args):
@@ -65,7 +70,8 @@ def make_without_title(world, c):
 
 @then("the checklists service refuses this request")
 def refuses(world):
-    assert world["run"].returncode == 1 and outcome(world) == "refused"
+    assert outcome(world) == "refused"
+    assert world["run"] is None or world["run"].returncode == 1
 
 
 @then(parsers.parse("the checklists service names the {parameter:w}"))
@@ -114,7 +120,7 @@ def add_without_label(world, e, c):
     checklists(world, "add", ident(world, c))
 
 
-UNKNOWN = "99"  # the number of a checklist or an entry that is not kept
+UNKNOWN = "99"  # the number of a checklist that is not kept
 
 
 def kept(world):
@@ -132,9 +138,12 @@ def kept(world):
     return ids
 
 
-@when(parsers.parse("the person ticks the entry {e}"))
-def tick(world, e):
-    checklists(world, "tick", kept(world).get(e, UNKNOWN))
+@when(parsers.parse("the person ticks the entry {e} on the checklist {c}"))
+def tick(world, e, c):
+    if c in world["checklists"] and (c, e) not in world["apart"]:
+        world["holds"].setdefault(e, c)
+    world["ticked"] = {"entry": kept(world)[e], "checklist": ident(world, c)}
+    checklists(world, "tick", world["ticked"]["checklist"], world["ticked"]["entry"])
 
 
 @then(parsers.parse("the checklists service sets the status of the entry {e} to `{value}`"))
@@ -145,7 +154,10 @@ def sets_status(world, e, value):
 
 def returned(world, attribute):
     assert outcome(world) == "returned"
-    return [k[attribute] for k in world["response"]["content"]]
+    content = world["response"]["content"]
+    if isinstance(content, dict):
+        content = content["entries"] if attribute == "label" else [content]
+    return [k[attribute] for k in content]
 
 
 @when("the person lists the checklists")
@@ -167,6 +179,7 @@ def holds(world, c, e):
 @given(parsers.parse("the checklist {c} does not hold the entry {e}"))
 def does_not_hold(world, c, e):
     assert world["holds"].get(e) != c
+    world["apart"].add((c, e))
 
 
 @when(parsers.parse("the person shows the checklist {c}"))
@@ -177,6 +190,12 @@ def show(world, c):
 
 @then(parsers.parse("the checklists service returns the entry {e}"))
 def returns_entry(world, e):
+    if "ticked" in world:
+        assert outcome(world) == "done"
+        content = world["response"]["content"]
+        assert (content["label"], content["status"]) == (label(e), "ticked")
+        assert {"entry": str(content["id"]), "checklist": str(content["checklist"])} == world["ticked"]
+        return
     assert label(e) in returned(world, "label")
 
 
@@ -185,15 +204,9 @@ def does_not_return_entry(world, e):
     assert label(e) not in returned(world, "label")
 
 
-@given(parsers.parse("no checklist holds the entry {e}"))
-def no_checklist_holds(world, e):
-    world["entries"].remove(e)
-
-
 @then(parsers.parse("the checklists service names the entry {e}"))
 def names_entry(world, e):
-    assert e not in world["entries"]
-    assert any("entry:" + UNKNOWN in r["names"] for r in world["response"]["errors"])
+    assert any("entry:" + world["ticked"]["entry"] in r["names"] for r in world["response"]["errors"])
 
 
 @given(parsers.parse("the checklist {c} does not exist"))
@@ -201,10 +214,15 @@ def does_not_exist(world, c):
     world["checklists"].remove(c)
 
 
+@given(parsers.parse("the checklist {c} exists"))
+def checklist_exists(world, c):
+    assert c in world["checklists"]    # the request under test makes it again, with the same title
+
+
 @then(parsers.parse("the checklists service names the checklist {c}"))
 def names_checklist(world, c):
-    assert c not in world["checklists"]
-    assert any("checklist:" + UNKNOWN in r["names"] for r in world["response"]["errors"])
+    name = f"{ident(world, c)} {title(c)}" if c in world["checklists"] else world.get("sought", UNKNOWN)
+    assert any("checklist:" + name in r["names"] for r in world["response"]["errors"])
 
 
 BLANK = "   "
@@ -232,3 +250,29 @@ def entry_of_blank_label(world, e):
 def add_that_entry(world, e, c):
     made(world)
     checklists(world, "add", ident(world, c), "--label", BLANK if world.get("blank") == e else label(e))
+
+
+@then(parsers.parse("the checklists service returns the title of the checklist {c}"))
+def returns_title(world, c):
+    content = world["response"]["content"]
+    shown = content["title"] if outcome(world) == "returned" else content["checklist_title"]
+    assert shown == title(c)
+
+
+@when(parsers.parse("the person finds the checklist {c} with a title"))
+def find(world, c):
+    made(world)
+    if "duplicates" in world:          # as an earlier release kept them: make refuses a title in use
+        store = saved(world)
+        for checklist in store["checklists"]:
+            checklist["title"] = title(c)
+        (world["dir"] / "checklists.json").write_text(json.dumps(store))
+    world["sought"] = title(c)
+    world["run"] = None                # no command: the operation's own response
+    world["response"] = service.find(service.load(world["dir"]), title(c))
+
+
+@given(parsers.parse("the checklist {c} duplicates the checklist {d}"))
+def duplicates(world, c, d):
+    assert {c, d} <= set(world["checklists"])
+    world["duplicates"] = (c, d)

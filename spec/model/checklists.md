@@ -18,17 +18,19 @@ actor the person kind of agent
 object checklist
   attributes: title (text)
   relations: holds → entry (many)
+  relations: duplicates → checklist (many)
 
 object entry
   attributes: label (text); status: open | ticked
   lifecycle status: open → ticked
 
 service checklists
-  operation make(title)  outcomes: done → the checklist | refused: no title
+  operation make(title)  outcomes: done → the checklist | refused: no title, checklist that exists
   operation add(checklist, label)  outcomes: done → the entry | refused: no label, checklist that does not exist
-  operation tick(entry)  outcomes: done | refused: entry that no checklist holds
+  operation tick(checklist, entry)  outcomes: done → the entry | refused: checklist that does not exist, entry that the checklist does not hold
   operation list()  outcomes: returned → every checklist
   operation show(checklist)  outcomes: returned → every entry | refused: checklist that does not exist
+  operation find(title)  outcomes: returned → the checklist | refused: checklist that does not exist, title of several checklists
 
 object checklist form kind of artifact
 
