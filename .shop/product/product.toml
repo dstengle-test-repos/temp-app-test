@@ -7,3 +7,8 @@ actors = ["the person"]
 actors = ["the person"]
 statement = "When something takes several steps, the person wants to write the steps down as a checklist, so they can come back to it."
 needs = []
+
+[jobs."track-progress"]
+actors = ["the person"]
+statement = "When a step is done, the person wants to tick it off, so they can see what is left."
+needs = ["keep-checklists"]
