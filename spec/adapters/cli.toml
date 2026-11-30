@@ -43,13 +43,11 @@ label = { option = "--label", example = "Milk" }
 [operations."checklists.tick"]
 command = "checklists tick"
 requirements = [
-  "checklists#r13: When the person ticks an entry on a checklist, the checklists service shall set the status of the entry to `ticked` and return the entry.",
-  "checklists#r14: If the person ticks an entry on a checklist that does not hold the entry, then the checklists service shall refuse the request and name the entry.",
-  "checklists#r15: If the person ticks an entry on a checklist that does not exist, then the checklists service shall refuse the request and name the checklist.",
+  "checklists#r5: When the person ticks an entry, the checklists service shall set the status of the entry to `ticked`.",
+  "checklists#r8: If the person ticks an entry that no checklist holds, then the checklists service shall refuse the request and name the entry.",
 ]
 [operations."checklists.tick".parameters]
-checklist = { positional = 1, example = "1" }
-entry = { positional = 2, example = "1" }
+entry = { positional = 1, example = "1" }
 
 [operations."checklists.list"]
 command = "checklists list"

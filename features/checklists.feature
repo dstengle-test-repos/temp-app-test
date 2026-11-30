@@ -20,6 +20,12 @@ Feature: Checklists
     Then the checklists service refuses this request
     And the checklists service names the label
 
+  @g5 @r5
+  Scenario: Ticking an entry sets its status to ticked
+    Given an entry e1
+    When the person ticks the entry e1
+    Then the checklists service sets the status of the entry e1 to `ticked`
+
   @g6 @r6
   Scenario: Listing the checklists returns every checklist
     Given a checklist c1
@@ -27,6 +33,14 @@ Feature: Checklists
     When the person lists the checklists
     Then the checklists service returns the checklist c1
     And the checklists service returns the checklist c2
+
+  @g8 @r8
+  Scenario: An entry that no checklist holds is not ticked
+    Given an entry e1
+    And no checklist holds the entry e1
+    When the person ticks the entry e1
+    Then the checklists service refuses this request
+    And the checklists service names the entry e1
 
   @g9 @r9
   Scenario: A checklist that does not exist is not shown
@@ -60,32 +74,6 @@ Feature: Checklists
     When the person adds the entry e1 to the checklist c1 with a label
     Then the checklists service refuses this request
     And the checklists service names the label
-
-  @g13 @r13
-  Scenario: Ticking an entry on its checklist sets its status to ticked
-    Given an entry e1
-    And a checklist c1
-    When the person ticks the entry e1 on the checklist c1
-    Then the checklists service sets the status of the entry e1 to `ticked`
-    And the checklists service returns the entry e1
-
-  @g14 @r14
-  Scenario: An entry is ticked only on the checklist that holds it
-    Given an entry e1
-    And a checklist c1
-    And the checklist c1 does not hold the entry e1
-    When the person ticks the entry e1 on the checklist c1
-    Then the checklists service refuses this request
-    And the checklists service names the entry e1
-
-  @g15 @r15
-  Scenario: An entry is not ticked on a checklist that does not exist
-    Given a checklist c1
-    And the checklist c1 does not exist
-    And an entry e1
-    When the person ticks the entry e1 on the checklist c1
-    Then the checklists service refuses this request
-    And the checklists service names the checklist c1
 
   @g16 @r16
   Scenario: Showing a checklist names it and returns every entry it holds
