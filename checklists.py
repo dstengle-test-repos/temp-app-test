@@ -101,10 +101,15 @@ def broken(reason, name):
 
 
 def add(store, args):
+    absent = unknown("checklist that does not exist", f"checklist:{args.checklist}")
+    known = find(store, "checklists", args.checklist) is not None
     if blank(args.label):
-        return refused("no label", "label")
-    if find(store, "checklists", args.checklist) is None:
-        return unknown("checklist that does not exist", f"checklist:{args.checklist}")
+        response = refused("no label", "label")
+        if args.label is not None and not known:
+            response["errors"] += absent["errors"]
+        return response
+    if not known:
+        return absent
     entry = {"id": len(store["entries"]) + 1, "checklist": args.checklist, "label": args.label, "status": "open"}
     store["entries"].append(entry)
     return done(entry)
