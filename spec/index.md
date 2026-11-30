@@ -14,6 +14,6 @@ ticks entries off, and lists and shows the checklists they keep.
 
 ## Composition
 
-| area | kind | capabilities |
+| module | kind | capabilities |
 |---|---|---|
 | checklists | core | checklists |
