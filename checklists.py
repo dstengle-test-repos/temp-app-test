@@ -88,6 +88,11 @@ def named(checklist):
     return f"{checklist['id']} {checklist['title']}"
 
 
+def shown(checklist, entry):
+    """An entry as a response returns it: with the title of the checklist that holds it beside that checklist's id."""
+    return {**entry, "checklist_title": checklist["title"]}
+
+
 def titled(store, title):
     """The checklists of a title: one at most, save in a store an earlier release of the program kept."""
     return [c for c in store["checklists"] if c["title"] == title]
@@ -131,7 +136,7 @@ def add(store, args):
         return absent
     entry = {"id": len(store["entries"]) + 1, "checklist": args.checklist, "label": args.label, "status": "open"}
     store["entries"].append(entry)
-    return done(entry)
+    return done(shown(find(store, "checklists", args.checklist), entry))
 
 
 def tick(store, args):

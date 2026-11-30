@@ -237,3 +237,9 @@ def entry_of_blank_label(world, e):
 def add_that_entry(world, e, c):
     made(world)
     checklists(world, "add", ident(world, c), "--label", BLANK if world.get("blank") == e else label(e))
+
+
+@then(parsers.parse("the checklists service returns the title of the checklist {c}"))
+def returns_title(world, c):
+    content = world["response"]["content"]
+    assert content.get("checklist_title") == title(c)
