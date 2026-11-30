@@ -8,7 +8,7 @@ specifies: service checklists
 language: codified-2
 rests_on: []
 retired: []
-unbuilt: []
+unbuilt: [r8, r9, r10]
 ---
 
 # Checklists
@@ -46,5 +46,17 @@ serves: find-checklists
 ### [g7] Showing a checklist returns every entry it holds
 serves: track-progress
 - [r7] When the person shows a checklist, the checklists service shall return every entry that the checklist holds.
+
+### [g8] An entry that no checklist holds is not ticked
+serves: track-progress
+- [r8] If the person ticks an entry that no checklist holds, then the checklists service shall refuse the request and name the entry.
+
+### [g9] A checklist that does not exist is not shown
+serves: track-progress
+- [r9] If the person shows a checklist that does not exist, then the checklists service shall refuse the request and name the checklist.
+
+### [g10] An entry is not added to a checklist that does not exist
+serves: keep-checklists
+- [r10] If the person adds an entry to a checklist that does not exist with a label, then the checklists service shall refuse the request and name the checklist.
 
 ## Dropped

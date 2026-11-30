@@ -30,6 +30,7 @@ command = "checklists add"
 requirements = [
   "checklists#r3: When the person adds an entry to a checklist with a label, the checklists service shall keep the entry.",
   "checklists#r4: If the person adds an entry to a checklist without a label, then the checklists service shall refuse the request and name the label.",
+  "checklists#r10: If the person adds an entry to a checklist that does not exist with a label, then the checklists service shall refuse the request and name the checklist.",
 ]
 [operations."checklists.add".parameters]
 checklist = { positional = 1, example = "1" }
@@ -39,6 +40,7 @@ label = { option = "--label", example = "Milk" }
 command = "checklists tick"
 requirements = [
   "checklists#r5: When the person ticks an entry, the checklists service shall set the status of the entry to `ticked`.",
+  "checklists#r8: If the person ticks an entry that no checklist holds, then the checklists service shall refuse the request and name the entry.",
 ]
 [operations."checklists.tick".parameters]
 entry = { positional = 1, example = "1" }
@@ -53,6 +55,7 @@ requirements = [
 command = "checklists show"
 requirements = [
   "checklists#r7: When the person shows a checklist, the checklists service shall return every entry that the checklist holds.",
+  "checklists#r9: If the person shows a checklist that does not exist, then the checklists service shall refuse the request and name the checklist.",
 ]
 [operations."checklists.show".parameters]
 checklist = { positional = 1, example = "1" }

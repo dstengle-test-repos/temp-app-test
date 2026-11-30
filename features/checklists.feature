@@ -53,3 +53,27 @@ Feature: Checklists
     Then the checklists service returns the entry e1
     And the checklists service returns the entry e2
     And the checklists service does not return the entry e3
+
+  @g8 @r8
+  Scenario: An entry that no checklist holds is not ticked
+    Given an entry e1
+    And no checklist holds the entry e1
+    When the person ticks the entry e1
+    Then the checklists service refuses this request
+    And the checklists service names the entry e1
+
+  @g9 @r9
+  Scenario: A checklist that does not exist is not shown
+    Given a checklist c1
+    And the checklist c1 does not exist
+    When the person shows the checklist c1
+    Then the checklists service refuses this request
+    And the checklists service names the checklist c1
+
+  @g10 @r10
+  Scenario: An entry is not added to a checklist that does not exist
+    Given a checklist c1
+    And the checklist c1 does not exist
+    When the person adds an entry e1 to the checklist c1 with a label
+    Then the checklists service refuses this request
+    And the checklists service names the checklist c1
