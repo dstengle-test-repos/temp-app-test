@@ -195,3 +195,15 @@ def checklist_of_blank_title(world, c):
 def make_that_checklist(world, c):
     made(world)
     checklists(world, "make", "--title", BLANK if world.get("blank") == c else title(c))
+
+
+@given(parsers.parse("the entry {e} does not conform to the entry form"))
+def entry_of_blank_label(world, e):
+    world["entries"].remove(e)         # the request under test adds it, with a label of only spaces
+    world["blank"] = e
+
+
+@when(parsers.parse("the person adds the entry {e} to the checklist {c} with a label"))
+def add_that_entry(world, e, c):
+    made(world)
+    checklists(world, "add", ident(world, c), "--label", BLANK if world.get("blank") == e else label(e))

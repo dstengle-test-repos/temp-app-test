@@ -57,7 +57,7 @@ def broken(reason, name):
 
 
 def add(store, args):
-    if not args.label:
+    if blank(args.label):
         return refused("no label", "label")
     if find(store, "checklists", args.checklist) is None:
         return broken("no such checklist", f"checklist:{args.checklist}")
