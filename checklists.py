@@ -6,19 +6,58 @@ checklists.json under --root. Every response is an envelope (outcome, content, e
 object under --json, else as text; a refusal exits 1 and names what is missing."""
 import argparse
 import json
+import os
+import shutil
 import sys
 from pathlib import Path
 
 OPTIONS = {"title": "--title", "label": "--label"}
 
 
+class DamagedStore(Exception):
+    """checklists.json does not read as a store."""
+
+
+def kept_whole(record, **kinds):
+    """Whether the record is an object with a value of its kind for each name."""
+    return isinstance(record, dict) and all(type(record.get(name)) is kind for name, kind in kinds.items())
+
+
+def is_store(store):
+    return (kept_whole(store, checklists=list, entries=list)
+            and all(kept_whole(c, id=int, title=str) for c in store["checklists"])
+            and all(kept_whole(e, id=int, checklist=int, label=str, status=str) and e["status"] in ("open", "ticked")
+                    for e in store["entries"]))
+
+
 def load(root):
-    path = Path(root) / "checklists.json"
-    return json.loads(path.read_text()) if path.is_file() else {"checklists": [], "entries": []}
+    try:
+        store = json.loads((Path(root) / "checklists.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {"checklists": [], "entries": []}
+    except (OSError, ValueError, RecursionError) as error:
+        raise DamagedStore from error
+    if not is_store(store):
+        raise DamagedStore
+    return store
 
 
 def save(root, store):
-    (Path(root) / "checklists.json").write_text(json.dumps(store, indent=1) + "\n")
+    """Write the store to a temporary file in the folder of checklists.json and rename it over the old one, so that a
+    write cut short leaves the old one whole."""
+    path = (Path(root) / "checklists.json").resolve()
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        with temporary.open("w", encoding="utf-8") as file:
+            file.write(json.dumps(store, indent=1) + "\n")
+            file.flush()
+            os.fsync(file.fileno())
+        if path.exists():
+            shutil.copymode(path, temporary)
+        os.replace(temporary, path)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
 
 
 def done(content):
@@ -34,8 +73,18 @@ def refused(reason, parameter):
             "errors": [{"reason": reason, "names": ["parameter:" + parameter]}]}
 
 
+def blank(value):
+    """Whether a title or a label is missing or has no character that is not a space (the checklist and entry forms)."""
+    return not (value or "").strip(" ")
+
+
+def unknown(reason, name):
+    """A refusal of a request that names a checklist or an entry the store does not keep, as `checklist:1`."""
+    return {"outcome": "refused", "content": None, "notices": [], "errors": [{"reason": reason, "names": [name]}]}
+
+
 def make(store, args):
-    if not args.title:
+    if blank(args.title):
         return refused("no title", "title")
     checklist = {"id": len(store["checklists"]) + 1, "title": args.title}
     store["checklists"].append(checklist)
@@ -47,15 +96,20 @@ def find(store, kind, number):
 
 
 def broken(reason, name):
-    """A request the store cannot answer, such as one naming a checklist it does not keep."""
+    """A request the store cannot answer."""
     return {"outcome": "broken", "content": None, "notices": [], "errors": [{"reason": reason, "names": [name]}]}
 
 
 def add(store, args):
-    if not args.label:
-        return refused("no label", "label")
-    if find(store, "checklists", args.checklist) is None:
-        return broken("no such checklist", f"checklist:{args.checklist}")
+    absent = unknown("checklist that does not exist", f"checklist:{args.checklist}")
+    known = find(store, "checklists", args.checklist) is not None
+    if blank(args.label):
+        response = refused("no label", "label")
+        if args.label is not None and not known:
+            response["errors"] += absent["errors"]
+        return response
+    if not known:
+        return absent
     entry = {"id": len(store["entries"]) + 1, "checklist": args.checklist, "label": args.label, "status": "open"}
     store["entries"].append(entry)
     return done(entry)
@@ -64,7 +118,7 @@ def add(store, args):
 def tick(store, args):
     entry = find(store, "entries", args.entry)
     if entry is None:
-        return broken("no such entry", f"entry:{args.entry}")
+        return unknown("entry that no checklist holds", f"entry:{args.entry}")
     entry["status"] = "ticked"
     return done(None)
 
@@ -75,7 +129,7 @@ def listing(store, args):
 
 def show(store, args):
     if find(store, "checklists", args.checklist) is None:
-        return broken("no such checklist", f"checklist:{args.checklist}")
+        return unknown("checklist that does not exist", f"checklist:{args.checklist}")
     return returned([e for e in store["entries"] if e["checklist"] == args.checklist])
 
 
@@ -116,7 +170,10 @@ def main(argv=None):
     sub.add_parser("list")
     sub.add_parser("show").add_argument("checklist", type=int)
     args = parser.parse_args(argv)
-    store = load(args.root)
+    try:
+        store = load(args.root)
+    except DamagedStore:
+        return render(broken("damaged store", "file:checklists.json"), args.json)
     response = {"make": make, "add": add, "tick": tick, "list": listing, "show": show}[args.command](store, args)
     if response["outcome"] == "done":
         save(args.root, store)

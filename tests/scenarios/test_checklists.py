@@ -68,7 +68,7 @@ def refuses(world):
     assert world["run"].returncode == 1 and outcome(world) == "refused"
 
 
-@then(parsers.parse("the checklists service names the {parameter}"))
+@then(parsers.parse("the checklists service names the {parameter:w}"))
 def names(world, parameter):
     assert any("parameter:" + parameter in e["names"] for e in world["response"]["errors"])
 
@@ -84,7 +84,7 @@ def made(world):
 
 
 def ident(world, c):
-    return str(world["checklists"].index(c) + 1)
+    return str(world["checklists"].index(c) + 1) if c in world["checklists"] else UNKNOWN
 
 
 def entries_of(world, c):
@@ -114,6 +114,9 @@ def add_without_label(world, e, c):
     checklists(world, "add", ident(world, c))
 
 
+UNKNOWN = "99"  # the number of a checklist or an entry that is not kept
+
+
 def kept(world):
     """Make the checklists and add the entries the Givens name before a request that reads them; an entry no named
     checklist holds goes on one more checklist. Returns each entry's id, its place in that order."""
@@ -131,7 +134,7 @@ def kept(world):
 
 @when(parsers.parse("the person ticks the entry {e}"))
 def tick(world, e):
-    checklists(world, "tick", kept(world)[e])
+    checklists(world, "tick", kept(world).get(e, UNKNOWN))
 
 
 @then(parsers.parse("the checklists service sets the status of the entry {e} to `{value}`"))
@@ -180,3 +183,52 @@ def returns_entry(world, e):
 @then(parsers.parse("the checklists service does not return the entry {e}"))
 def does_not_return_entry(world, e):
     assert label(e) not in returned(world, "label")
+
+
+@given(parsers.parse("no checklist holds the entry {e}"))
+def no_checklist_holds(world, e):
+    world["entries"].remove(e)
+
+
+@then(parsers.parse("the checklists service names the entry {e}"))
+def names_entry(world, e):
+    assert e not in world["entries"]
+    assert any("entry:" + UNKNOWN in r["names"] for r in world["response"]["errors"])
+
+
+@given(parsers.parse("the checklist {c} does not exist"))
+def does_not_exist(world, c):
+    world["checklists"].remove(c)
+
+
+@then(parsers.parse("the checklists service names the checklist {c}"))
+def names_checklist(world, c):
+    assert c not in world["checklists"]
+    assert any("checklist:" + UNKNOWN in r["names"] for r in world["response"]["errors"])
+
+
+BLANK = "   "
+
+
+@given(parsers.parse("the checklist {c} does not conform to the checklist form"))
+def checklist_of_blank_title(world, c):
+    world["checklists"].remove(c)      # the request under test makes it, with a title of only spaces
+    world["blank"] = c
+
+
+@when(parsers.parse("the person makes the checklist {c} with a title"))
+def make_that_checklist(world, c):
+    made(world)
+    checklists(world, "make", "--title", BLANK if world.get("blank") == c else title(c))
+
+
+@given(parsers.parse("the entry {e} does not conform to the entry form"))
+def entry_of_blank_label(world, e):
+    world["entries"].remove(e)         # the request under test adds it, with a label of only spaces
+    world["blank"] = e
+
+
+@when(parsers.parse("the person adds the entry {e} to the checklist {c} with a label"))
+def add_that_entry(world, e, c):
+    made(world)
+    checklists(world, "add", ident(world, c), "--label", BLANK if world.get("blank") == e else label(e))

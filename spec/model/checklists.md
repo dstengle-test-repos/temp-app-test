@@ -25,8 +25,12 @@ object entry
 
 service checklists
   operation make(title)  outcomes: done → the checklist | refused: no title
-  operation add(checklist, label)  outcomes: done → the entry | refused: no label
-  operation tick(entry)  outcomes: done
+  operation add(checklist, label)  outcomes: done → the entry | refused: no label, checklist that does not exist
+  operation tick(entry)  outcomes: done | refused: entry that no checklist holds
   operation list()  outcomes: returned → every checklist
-  operation show(checklist)  outcomes: returned → every entry
+  operation show(checklist)  outcomes: returned → every entry | refused: checklist that does not exist
+
+object checklist form kind of artifact
+
+object entry form kind of artifact
 ```
