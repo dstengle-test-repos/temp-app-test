@@ -1,11 +1,11 @@
 ---
 id: batch/dstengle-test-repos.github.io/temp-app-test/temp-app-test/batch-3
 kind: batch
-status: building
+status: in-review
 base: main
 forked_from: fefaf5dccb7b9afacbe13340b086fae33bceb061
 branch: batch-3
-pull_request:
+pull_request: https://github.com/dstengle-test-repos/temp-app-test/pull/3
 ---
 
 # batch-3
