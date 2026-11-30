@@ -2,8 +2,9 @@
 """checklists: the CLI adapter of the checklists service (spec/adapters/cli.toml). Each command is a request of one
 operation: `checklists make --title T`, `checklists add C --label L`, `checklists tick C E`, `checklists list`
 and `checklists show C`, where C is a checklist's number and E an entry's number on its checklist, counted from 1 on
-each. The checklists and their entries are kept in checklists.json under --root. Every response is an envelope (outcome, content, errors, notices): printed as one JSON
-object under --json, else as text; a refusal exits 1 and names what is missing."""
+each. The checklists and their entries are kept in checklists.json under --root. Every response is an envelope
+(outcome, content, errors, notices): printed as one JSON object under --json, else as text; a refusal exits 1 and names
+what is missing."""
 import argparse
 import json
 import os
