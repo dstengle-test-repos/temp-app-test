@@ -1,0 +1,4 @@
+# The product this bounded context belongs to; written by `spec product`, `actor`, `job`, `subdomain`, `context`, `assign`, `plays`, `unassign` and `drop`.
+id = "dstengle-test-repos.github.io/temp-app-test"
+purpose = "Make and store checklists."
+actors = []
