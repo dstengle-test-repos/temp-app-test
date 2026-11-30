@@ -34,6 +34,11 @@ def refused(reason, parameter):
             "errors": [{"reason": reason, "names": ["parameter:" + parameter]}]}
 
 
+def unknown(reason, name):
+    """A refusal of a request that names a checklist or an entry the store does not keep, as `checklist:1`."""
+    return {"outcome": "refused", "content": None, "notices": [], "errors": [{"reason": reason, "names": [name]}]}
+
+
 def make(store, args):
     if not args.title:
         return refused("no title", "title")
@@ -64,7 +69,7 @@ def add(store, args):
 def tick(store, args):
     entry = find(store, "entries", args.entry)
     if entry is None:
-        return broken("no such entry", f"entry:{args.entry}")
+        return unknown("entry that no checklist holds", f"entry:{args.entry}")
     entry["status"] = "ticked"
     return done(None)
 
