@@ -25,3 +25,4 @@ serves = ["keep-checklists", "track-progress", "find-checklists"]
 [contexts."bounded-context/dstengle-test-repos.github.io/temp-app-test/temp-app-test"]
 addresses = ["checklist-keeping"]
 shop = "dstengle-test-repos.github.io/temp-app-test/shop"
+jobs = ["keep-checklists"]
