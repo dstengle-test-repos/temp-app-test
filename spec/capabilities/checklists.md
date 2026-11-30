@@ -7,8 +7,8 @@ area: checklists
 specifies: service checklists
 language: codified-2
 rests_on: []
-retired: []
-unbuilt: []
+retired: [g5, r5, g8, r8]
+unbuilt: [r13, r14, r15]
 ---
 
 # Checklists
@@ -35,10 +35,6 @@ serves: keep-checklists
 serves: keep-checklists
 - [r4] If the person adds an entry to a checklist without a label, then the checklists service shall refuse the request and name the label.
 
-### [g5] Ticking an entry sets its status to ticked
-serves: track-progress
-- [r5] When the person ticks an entry, the checklists service shall set the status of the entry to `ticked`.
-
 ### [g6] Listing the checklists returns every checklist
 serves: find-checklists
 - [r6] When the person lists the checklists, the checklists service shall return every checklist.
@@ -46,10 +42,6 @@ serves: find-checklists
 ### [g7] Showing a checklist returns every entry it holds
 serves: track-progress
 - [r7] When the person shows a checklist, the checklists service shall return every entry that the checklist holds.
-
-### [g8] An entry that no checklist holds is not ticked
-serves: track-progress
-- [r8] If the person ticks an entry that no checklist holds, then the checklists service shall refuse the request and name the entry.
 
 ### [g9] A checklist that does not exist is not shown
 serves: track-progress
@@ -66,5 +58,17 @@ serves: keep-checklists
 ### [g12] An entry added with a blank label is refused
 serves: keep-checklists
 - [r12] If the person adds an entry that does not conform to the entry form to a checklist with a label, then the checklists service shall refuse the request and name the label.
+
+### [g13] Ticking an entry on its checklist sets its status to ticked
+serves: track-progress
+- [r13] When the person ticks an entry on a checklist, the checklists service shall set the status of the entry to `ticked` and return the entry.
+
+### [g14] An entry is ticked only on the checklist that holds it
+serves: track-progress
+- [r14] If the person ticks an entry on a checklist that does not hold the entry, then the checklists service shall refuse the request and name the entry.
+
+### [g15] An entry is not ticked on a checklist that does not exist
+serves: track-progress
+- [r15] If the person ticks an entry on a checklist that does not exist, then the checklists service shall refuse the request and name the checklist.
 
 ## Dropped

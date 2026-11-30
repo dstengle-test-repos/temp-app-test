@@ -26,7 +26,7 @@ object entry
 service checklists
   operation make(title)  outcomes: done → the checklist | refused: no title
   operation add(checklist, label)  outcomes: done → the entry | refused: no label, checklist that does not exist
-  operation tick(entry)  outcomes: done | refused: entry that no checklist holds
+  operation tick(checklist, entry)  outcomes: done → the entry | refused: checklist that does not exist, entry that the checklist does not hold
   operation list()  outcomes: returned → every checklist
   operation show(checklist)  outcomes: returned → every entry | refused: checklist that does not exist
 
