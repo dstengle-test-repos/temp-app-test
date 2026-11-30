@@ -84,7 +84,7 @@ def made(world):
 
 
 def ident(world, c):
-    return str(world["checklists"].index(c) + 1)
+    return str(world["checklists"].index(c) + 1) if c in world["checklists"] else UNKNOWN
 
 
 def entries_of(world, c):
@@ -194,3 +194,14 @@ def no_checklist_holds(world, e):
 def names_entry(world, e):
     assert e not in world["entries"]
     assert any("entry:" + UNKNOWN in r["names"] for r in world["response"]["errors"])
+
+
+@given(parsers.parse("the checklist {c} does not exist"))
+def does_not_exist(world, c):
+    world["checklists"].remove(c)
+
+
+@then(parsers.parse("the checklists service names the checklist {c}"))
+def names_checklist(world, c):
+    assert c not in world["checklists"]
+    assert any("checklist:" + UNKNOWN in r["names"] for r in world["response"]["errors"])

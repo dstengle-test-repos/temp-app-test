@@ -80,7 +80,7 @@ def listing(store, args):
 
 def show(store, args):
     if find(store, "checklists", args.checklist) is None:
-        return broken("no such checklist", f"checklist:{args.checklist}")
+        return unknown("checklist that does not exist", f"checklist:{args.checklist}")
     return returned([e for e in store["entries"] if e["checklist"] == args.checklist])
 
 
