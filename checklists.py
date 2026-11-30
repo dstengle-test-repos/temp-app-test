@@ -52,7 +52,7 @@ def find(store, kind, number):
 
 
 def broken(reason, name):
-    """A request the store cannot answer, such as one naming a checklist it does not keep."""
+    """A request the store cannot answer."""
     return {"outcome": "broken", "content": None, "notices": [], "errors": [{"reason": reason, "names": [name]}]}
 
 
@@ -60,7 +60,7 @@ def add(store, args):
     if not args.label:
         return refused("no label", "label")
     if find(store, "checklists", args.checklist) is None:
-        return broken("no such checklist", f"checklist:{args.checklist}")
+        return unknown("checklist that does not exist", f"checklist:{args.checklist}")
     entry = {"id": len(store["entries"]) + 1, "checklist": args.checklist, "label": args.label, "status": "open"}
     store["entries"].append(entry)
     return done(entry)
