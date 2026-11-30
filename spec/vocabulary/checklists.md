@@ -6,3 +6,17 @@ area: checklists
 # The words of checklists
 
 ## Terms
+
+- **the checklists service** (proper noun) → service checklists. What answers the person's requests about checklists.
+- **checklist** (noun) → object checklist. A titled list of entries the person keeps.
+- **entry** (noun) → object entry. One thing to do on a checklist, with a label.
+- **title** (attribute) → attribute checklist.title. The one line that names a checklist.
+- **label** (attribute) → attribute entry.label. The words of an entry.
+- **status** (attribute) → attribute entry.status. Whether an entry is still open or ticked off.
+- **open** (adjective) → value entry.status open.
+- **ticked** (adjective) → value entry.status ticked.
+- **make** (verb, action) → operation checklists.make. Forms: makes, made. Frame: <actor> makes <checklist>.
+- **add** (verb, action) → operation checklists.add. Forms: adds, added. Frame: <actor> adds <entry> to <checklist>.
+- **tick** (verb, action) → operation checklists.tick. Forms: ticks, ticked. Frame: <actor> ticks <entry>.
+- **list** (verb, action) → operation checklists.list. Forms: lists, listed. Frame: <actor> lists the checklists.
+- **show** (verb, action) → operation checklists.show. Forms: shows, shown. Frame: <actor> shows <checklist>.

@@ -14,4 +14,19 @@ requests.
 
 ```model
 actor the person kind of agent
+
+object checklist
+  attributes: title (text)
+  relations: holds → entry (many)
+
+object entry
+  attributes: label (text); status: open | ticked
+  lifecycle status: open → ticked
+
+service checklists
+  operation make(title)  outcomes: done → the checklist | refused: no title
+  operation add(checklist, label)  outcomes: done → the entry | refused: no label
+  operation tick(entry)  outcomes: done
+  operation list()  outcomes: returned → every checklist
+  operation show(checklist)  outcomes: returned → every entry
 ```
