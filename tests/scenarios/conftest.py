@@ -39,3 +39,12 @@ def pytest_configure(config):
     if scripts is not None:
         sys.path.append(str(scripts))
     config.pluginmanager.import_plugin("work_items")
+
+
+@pytest.fixture(autouse=True)
+def _data_home(tmp_path_factory, monkeypatch):
+    """Each scenario's program keeps any store it writes without --root in a temporary folder, never in the person's
+    own data folder."""
+    home = tmp_path_factory.mktemp("home")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("XDG_DATA_HOME", str(home / "data"))
