@@ -3,7 +3,7 @@
 operation: `checklists make --title T`, `checklists add C --label L`, `checklists tick C E`, `checklists list`
 and `checklists show C`, where C is a checklist's id or title (digits only are an id) and E an entry's number on its
 checklist, counted from 1 on each. A response shows a checklist's title wherever it shows its id. The checklists and
-their entries are kept in checklists.json under --root. Every response is an envelope (outcome, content, errors,
+their entries are kept in checklists.json in the set place (see `place`), or under --root. Every response is an envelope (outcome, content, errors,
 notices): printed as one JSON object under --json, else as text; a refusal exits 1 and names what is missing."""
 import argparse
 import json
@@ -68,6 +68,23 @@ def save(root, store):
     except BaseException:
         temporary.unlink(missing_ok=True)
         raise
+
+
+def place(root):
+    """The folder of checklists.json: --root where given, else $XDG_DATA_HOME/checklists, or
+    ~/.local/share/checklists when XDG_DATA_HOME is unset or empty, made when missing. Without --root, a
+    checklists.json in the current folder is moved to the set place once, when the set place has none, with a notice
+    on stderr; one already in the set place is never overwritten."""
+    if root is not None:
+        return Path(root)
+    data = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+    folder = Path(data) / "checklists"
+    folder.mkdir(parents=True, exist_ok=True)
+    kept, here = folder / "checklists.json", Path("checklists.json")
+    if here.is_file() and not kept.exists() and not here.resolve() == kept.resolve():
+        shutil.move(str(here), str(kept))
+        print(f"checklists: moved {here.resolve()} to {kept}", file=sys.stderr)
+    return folder
 
 
 def done(content):
@@ -242,7 +259,7 @@ def render(response, args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="checklists")
-    parser.add_argument("--root", default=".")
+    parser.add_argument("--root")
     parser.add_argument("--json", action="store_true")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("make", help="make a checklist with a title").add_argument("--title")
@@ -255,6 +272,7 @@ def main(argv=None):
     sub.add_parser("list", help="list every checklist")
     sub.add_parser("show", help="show a checklist and its entries").add_argument("checklist")
     args = parser.parse_args(argv)
+    args.root = place(args.root)
     try:
         store = load(args.root)
     except DamagedStore:
