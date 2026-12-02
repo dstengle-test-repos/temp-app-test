@@ -24,7 +24,7 @@ def _scripts():
     if release.is_file():
         home = pathlib.Path(os.environ.get("CLAUDE_CONFIG_DIR") or pathlib.Path.home() / ".claude")
         version = release.read_text().strip()
-        places += sorted((home / "plugins" / "cache").glob("*/shopsystem-bdd/%s/scripts" % version))
+        places += sorted((home / "plugins" / "cache").glob(f"*/shopsystem-bdd/{version}/scripts"))
     for place in places:
         if (place / "work_items.py").is_file():
             return place
@@ -39,3 +39,12 @@ def pytest_configure(config):
     if scripts is not None:
         sys.path.append(str(scripts))
     config.pluginmanager.import_plugin("work_items")
+
+
+@pytest.fixture(autouse=True)
+def _data_home(tmp_path_factory, monkeypatch):
+    """Each scenario's program keeps any store it writes without --root in a temporary folder, never in the person's
+    own data folder."""
+    home = tmp_path_factory.mktemp("home")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("XDG_DATA_HOME", str(home / "data"))
