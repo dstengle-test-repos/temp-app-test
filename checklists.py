@@ -81,7 +81,7 @@ def place(root):
     folder = Path(data) / "checklists"
     folder.mkdir(parents=True, exist_ok=True)
     kept, here = folder / "checklists.json", Path("checklists.json")
-    if here.is_file() and not kept.exists() and not here.resolve() == kept.resolve():
+    if here.is_file() and not kept.exists() and here.resolve() != kept.resolve():
         shutil.move(str(here), str(kept))
         print(f"checklists: moved {here.resolve()} to {kept}", file=sys.stderr)
     return folder
