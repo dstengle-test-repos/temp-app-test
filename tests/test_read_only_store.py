@@ -10,7 +10,8 @@ import sys
 import tempfile
 import unittest
 
-PROGRAM = pathlib.Path(__file__).resolve().parents[1] / "checklists.py"
+from test_add_refusal import PROGRAM  # the program, located once by the suite
+
 STORE = {"checklists": [{"id": 1, "title": "Groceries"}],
          "entries": [{"id": 1, "checklist": 1, "label": "Milk", "status": "open"}]}
 SAVING = [["make", "--title", "T"], ["add", "1", "--label", "L"], ["tick", "1", "1"]]
