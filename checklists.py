@@ -101,8 +101,9 @@ def refused(reason, parameter):
 
 
 def blank(value):
-    """Whether a title or a label is missing or has no character that is not a space (the checklist and entry forms)."""
-    return not (value or "").strip(" ")
+    """Whether a title or a label is missing or has no character that is not whitespace (a space, a tab, a newline or
+    another blank character: the checklist and entry forms)."""
+    return not (value or "").strip()
 
 
 def unknown(reason, name):
