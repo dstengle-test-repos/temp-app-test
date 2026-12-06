@@ -54,11 +54,15 @@ def numbered(store):
 
 def save(root, store):
     """Write the store to a temporary file in the folder of checklists.json and rename it over the old one, so that a
-    write cut short leaves the old one whole."""
+    write cut short leaves the old one whole. The temporary file is made with the old one's mode (a new store's under
+    the umask), so a private store is never readable by others, not even while it is written."""
     path = (Path(root) / "checklists.json").resolve()
     temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    mode = path.stat().st_mode & 0o777 if path.exists() else 0o666
     try:
-        with temporary.open("w", encoding="utf-8") as file:
+        temporary.unlink(missing_ok=True)
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
+        with open(descriptor, "w", encoding="utf-8") as file:
             file.write(json.dumps(store, indent=1) + "\n")
             file.flush()
             os.fsync(file.fileno())
