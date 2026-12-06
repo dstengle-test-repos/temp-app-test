@@ -70,6 +70,12 @@ def save(root, store):
         raise
 
 
+def read_only(root):
+    """Whether checklists.json exists and the user cannot write it: a save would replace a file made read-only."""
+    path = Path(root) / "checklists.json"
+    return path.exists() and not os.access(path, os.W_OK)
+
+
 def place(root):
     """The folder of checklists.json: --root where given, else $XDG_DATA_HOME/checklists, or
     ~/.local/share/checklists when XDG_DATA_HOME is unset or empty, made when missing. Without --root, a
@@ -282,6 +288,8 @@ def main(argv=None):
         return render(broken("damaged store", "file:checklists.json"), args)
     response = {"make": make, "add": add, "tick": tick, "list": listing, "show": show}[args.command](store, args)
     if response["outcome"] == "done":
+        if read_only(args.root):
+            return render(broken("read-only store", "file:checklists.json"), args)
         try:
             save(args.root, store)
         except OSError:
