@@ -225,31 +225,35 @@ def names_checklist(world, c):
     assert any("checklist:" + name in r["names"] for r in world["response"]["errors"])
 
 
-BLANK = "   "
+@given(parsers.parse("the {kind:w} `{name}` holds:"))
+def held(world, kind, name, docstring):
+    """The example data of a group's `given` block: the attributes of the checklist or entry it names."""
+    world.setdefault("held", {})[name] = json.loads(docstring)
 
 
 @given(parsers.parse("the checklist {c} does not conform to the checklist form"))
 def checklist_of_blank_title(world, c):
-    world["checklists"].remove(c)      # the request under test makes it, with a title of only spaces
+    world["checklists"].remove(c)      # the request under test makes it, with the title its `given` block holds
     world["blank"] = c
 
 
 @when(parsers.parse("the person makes the checklist {c} with a title"))
 def make_that_checklist(world, c):
     made(world)
-    checklists(world, "make", "--title", BLANK if world.get("blank") == c else title(c))
+    checklists(world, "make", "--title", world["held"][c]["title"] if world.get("blank") == c else title(c))
 
 
 @given(parsers.parse("the entry {e} does not conform to the entry form"))
 def entry_of_blank_label(world, e):
-    world["entries"].remove(e)         # the request under test adds it, with a label of only spaces
+    world["entries"].remove(e)         # the request under test adds it, with the label its `given` block holds
     world["blank"] = e
 
 
 @when(parsers.parse("the person adds the entry {e} to the checklist {c} with a label"))
 def add_that_entry(world, e, c):
     made(world)
-    checklists(world, "add", ident(world, c), "--label", BLANK if world.get("blank") == e else label(e))
+    checklists(world, "add", ident(world, c), "--label",
+               world["held"][e]["label"] if world.get("blank") == e else label(e))
 
 
 @then(parsers.parse("the checklists service returns the title of the checklist {c}"))
