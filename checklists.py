@@ -279,6 +279,8 @@ def main(argv=None):
     sub.add_parser("show", help="show a checklist and its entries").add_argument("checklist")
     args = parser.parse_args(argv)
     args.root = place(args.root)
+    if not args.root.is_dir():
+        return render(broken("store folder that does not exist", "file:checklists.json"), args)
     try:
         store = load(args.root)
     except DamagedStore:
@@ -287,7 +289,10 @@ def main(argv=None):
     if response["outcome"] == "done":
         if read_only(args.root):
             return render(broken("read-only store", "file:checklists.json"), args)
-        save(args.root, store)
+        try:
+            save(args.root, store)
+        except OSError:
+            return render(broken("write that failed", "file:checklists.json"), args)
     return render(response, args)
 
 
