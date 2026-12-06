@@ -54,11 +54,15 @@ def numbered(store):
 
 def save(root, store):
     """Write the store to a temporary file in the folder of checklists.json and rename it over the old one, so that a
-    write cut short leaves the old one whole."""
+    write cut short leaves the old one whole. The temporary file is made with the old one's mode (a new store's under
+    the umask), so a private store is never readable by others, not even while it is written."""
     path = (Path(root) / "checklists.json").resolve()
     temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    mode = path.stat().st_mode & 0o777 if path.exists() else 0o666
     try:
-        with temporary.open("w", encoding="utf-8") as file:
+        temporary.unlink(missing_ok=True)
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
+        with open(descriptor, "w", encoding="utf-8") as file:
             file.write(json.dumps(store, indent=1) + "\n")
             file.flush()
             os.fsync(file.fileno())
@@ -101,8 +105,9 @@ def refused(reason, parameter):
 
 
 def blank(value):
-    """Whether a title or a label is missing or has no character that is not a space (the checklist and entry forms)."""
-    return not (value or "").strip(" ")
+    """Whether a title or a label is missing or has no character that is not whitespace (a space, a tab, a newline or
+    another blank character: the checklist and entry forms)."""
+    return not (value or "").strip()
 
 
 def unknown(reason, name):
@@ -273,13 +278,21 @@ def main(argv=None):
     sub.add_parser("show", help="show a checklist and its entries").add_argument("checklist")
     args = parser.parse_args(argv)
     args.root = place(args.root)
+    if not args.root.is_dir():
+        return render(broken("store folder that does not exist", "file:checklists.json"), args)
     try:
         store = load(args.root)
     except DamagedStore:
         return render(broken("damaged store", "file:checklists.json"), args)
     response = {"make": make, "add": add, "tick": tick, "list": listing, "show": show}[args.command](store, args)
     if response["outcome"] == "done":
-        save(args.root, store)
+        path = args.root / "checklists.json"  # a save would replace a file made read-only
+        if path.exists() and not os.access(path, os.W_OK):
+            return render(broken("read-only store", "file:checklists.json"), args)
+        try:
+            save(args.root, store)
+        except OSError:
+            return render(broken("write that failed", "file:checklists.json"), args)
     return render(response, args)
 
 
