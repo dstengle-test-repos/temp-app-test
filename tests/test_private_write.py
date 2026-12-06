@@ -1,6 +1,5 @@
 """The atomic write's temporary file: it is made with the store's own mode, so a private store is never readable by
 others, not even while it is written."""
-import importlib.util
 import json
 import os
 import pathlib
@@ -9,10 +8,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-PROGRAM = pathlib.Path(__file__).resolve().parents[1] / "checklists.py"
-_spec = importlib.util.spec_from_file_location("checklists", PROGRAM)
-checklists = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(checklists)
+import checklists
 
 STORE = {"checklists": [{"id": 1, "title": "Groceries"}], "entries": []}
 
