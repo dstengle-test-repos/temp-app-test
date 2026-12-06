@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-PROGRAM = pathlib.Path(__file__).resolve().parents[1] / "checklists.py"
+PROGRAM = pathlib.Path("checklists.py").resolve()  # the suite runs from the project folder
 _spec = importlib.util.spec_from_file_location("checklists", PROGRAM)
 checklists = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(checklists)
