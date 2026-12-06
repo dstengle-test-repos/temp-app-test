@@ -1,5 +1,6 @@
 ---
 id: vocabulary/dstengle-test-repos.github.io/temp-app-test/temp-app-test/shared
+kind: vocabulary
 ---
 
 # Shared words

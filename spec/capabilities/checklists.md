@@ -1,9 +1,10 @@
 ---
 id: capability/dstengle-test-repos.github.io/temp-app-test/temp-app-test/checklists
+kind: capability
 title: Checklists
 narrator: the person
 group: service
-area: checklists
+module: checklists
 specifies: service checklists
 language: codified-2
 rests_on: []
@@ -86,5 +87,3 @@ serves: find-checklists
 ### [g21] A title of several checklists is refused
 serves: find-checklists
 - [r21] If the person finds a checklist that duplicates a checklist with a title, then the checklists service shall refuse the request and name the title.
-
-## Dropped

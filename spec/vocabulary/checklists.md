@@ -1,6 +1,7 @@
 ---
 id: vocabulary/dstengle-test-repos.github.io/temp-app-test/temp-app-test/checklists
-area: checklists
+kind: vocabulary
+module: checklists
 ---
 
 # The words of checklists

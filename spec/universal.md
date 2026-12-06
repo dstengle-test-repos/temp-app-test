@@ -1,5 +1,6 @@
 ---
 id: capability/dstengle-test-repos.github.io/temp-app-test/temp-app-test/universal
+kind: capability
 title: Universal conditions
 narrator: every trace of every delivery and every tool
 group: guarantees

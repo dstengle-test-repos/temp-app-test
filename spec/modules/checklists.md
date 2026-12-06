@@ -1,7 +1,6 @@
 ---
-id: model/dstengle-test-repos.github.io/temp-app-test/temp-app-test/checklists
-area: checklists
-kind: core
+id: module/dstengle-test-repos.github.io/temp-app-test/temp-app-test/checklists
+kind: module
 imports: []
 ---
 
