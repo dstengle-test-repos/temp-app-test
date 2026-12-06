@@ -274,13 +274,18 @@ def main(argv=None):
     sub.add_parser("show", help="show a checklist and its entries").add_argument("checklist")
     args = parser.parse_args(argv)
     args.root = place(args.root)
+    if not args.root.is_dir():
+        return render(broken("store folder that does not exist", "file:checklists.json"), args)
     try:
         store = load(args.root)
     except DamagedStore:
         return render(broken("damaged store", "file:checklists.json"), args)
     response = {"make": make, "add": add, "tick": tick, "list": listing, "show": show}[args.command](store, args)
     if response["outcome"] == "done":
-        save(args.root, store)
+        try:
+            save(args.root, store)
+        except OSError:
+            return render(broken("write that failed", "file:checklists.json"), args)
     return render(response, args)
 
 
