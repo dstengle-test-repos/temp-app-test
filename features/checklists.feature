@@ -44,23 +44,6 @@ Feature: Checklists
     Then the checklists service refuses this request
     And the checklists service names the checklist c1
 
-  @g11 @r11
-  Scenario: A checklist made with a blank title is refused
-    Given a checklist c1
-    And the checklist c1 does not conform to the checklist form
-    When the person makes the checklist c1 with a title
-    Then the checklists service refuses this request
-    And the checklists service names the title
-
-  @g12 @r12
-  Scenario: An entry added with a blank label is refused
-    Given an entry e1
-    And the entry e1 does not conform to the entry form
-    And a checklist c1
-    When the person adds the entry e1 to the checklist c1 with a label
-    Then the checklists service refuses this request
-    And the checklists service names the label
-
   @g13 @r13
   Scenario: Ticking an entry on its checklist sets its status to ticked
     Given an entry e1
@@ -139,3 +122,28 @@ Feature: Checklists
     When the person finds the checklist c1 with a title
     Then the checklists service refuses this request
     And the checklists service names the title
+
+  @g22 @r22
+  Scenario: A checklist made with a title of only whitespace is refused
+    Given the checklist `c1` holds:
+      """
+      {"title": "\t\n \t"}
+      """
+    And a checklist c1
+    And the checklist c1 does not conform to the checklist form
+    When the person makes the checklist c1 with a title
+    Then the checklists service refuses this request
+    And the checklists service names the title
+
+  @g23 @r23
+  Scenario: An entry added with a label of only whitespace is refused
+    Given the entry `e1` holds:
+      """
+      {"label": "\t\n \t"}
+      """
+    And an entry e1
+    And the entry e1 does not conform to the entry form
+    And a checklist c1
+    When the person adds the entry e1 to the checklist c1 with a label
+    Then the checklists service refuses this request
+    And the checklists service names the label
